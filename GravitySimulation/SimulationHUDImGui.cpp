@@ -186,7 +186,7 @@ void gravity::SimulationHUDImGui3::RenderImGui()
 			for (const auto& row : m_PrecisionRows)
 			{
 				ImGui::TableNextRow();
-				ImGui::TableNextColumn(); ImGui::Text("%.2e", row.r0);
+				ImGui::TableNextColumn(); ImGui::Text("%.3f", row.r0);
 				ImGui::TableNextColumn(); ImGui::Text("%.2e", row.devDouble);
 				ImGui::TableNextColumn(); ImGui::Text("%.2e", row.devFloat);
 

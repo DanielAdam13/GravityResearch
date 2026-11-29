@@ -19,7 +19,7 @@ namespace gravity
 
     // Ran once when ImGui button is pressed
     template <typename T>
-    std::vector<ConvergenceRow> RunStepConvergence(double mu, double radius,
+    inline std::vector<ConvergenceRow> RunStepConvergence(double mu, double radius,
         const std::vector<int>& stepCounts, const std::vector<int>& orbitCounts)
     {
         std::vector<ConvergenceRow> rows;
