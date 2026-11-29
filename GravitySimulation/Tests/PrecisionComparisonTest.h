@@ -15,6 +15,8 @@ namespace gravity
         double devFloat; 
     };
 
+    // Small orbits need many steps as proven before. 
+    // Float’s rounding errors accumulate into a phase error which double MaxRelativeDeviation reads as a model difference!
     inline std::vector<PrecisionRow> RunPrecisionComparison(double mu, double phase, double tProp,
         int stepsPerLocal, const std::vector<double>& radii)
     {

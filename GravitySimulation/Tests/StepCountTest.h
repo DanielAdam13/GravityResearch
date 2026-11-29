@@ -17,6 +17,8 @@ namespace gravity
 
     inline constexpr std::array<double, 4> PhaseChecks{ 0.0, std::numbers::pi / 2.0, std::numbers::pi, std::numbers::pi * 1.5 };
 
+    // Decide on the step count per local orbit:
+    // At what point the returned Failure Distance is < [tolerance] for step count of N and 2N?
     inline std::vector<StepToleranceRow> RunStepToleranceTest(double mu, double tProp, double tolerance, const std::vector<int>& steps)
     {
         std::vector<StepToleranceRow> rows;

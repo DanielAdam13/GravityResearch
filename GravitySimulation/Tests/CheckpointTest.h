@@ -16,6 +16,11 @@ namespace gravity
         bool pass;
     };
 
+    // Before the Double vs Float statement: validate if Scenario code is correct comparing the two models.
+    // Question 1: Does the PCR3BP model match the initial state of Two-Body at t = 0 (it should) and if frame conversion consistent?
+    // Check 1: Both models’ positions difference should be about 0.
+    // Question 2 : Do both models agree if the physics are right for when mu = 0 (Moon’s mass is 0) ?
+    // Check 2 : MaxRelativeDeviation for 200 and 400 steps should be close to 0.
     inline std::vector<CheckResult> RunCheckpoints(double mu)
     {
         constexpr double twoPi{ 2.0 * std::numbers::pi };

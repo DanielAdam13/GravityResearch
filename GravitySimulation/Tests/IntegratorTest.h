@@ -17,7 +17,9 @@ namespace gravity
         double energyDrift;
     };
 
-    // Ran once when ImGui button is pressed
+    // What happens if we use float (vec4) instead of double (dvec4) for physics? 
+    // What happens if State position and velocity use vec2 instead of dvec2, 
+    // the two body model’s equation of motion function returns a vec4, mu is a float, physics helpers for Rk4 and Orbital period all return floats?
     template <typename T>
     inline std::vector<ConvergenceRow> RunStepConvergence(double mu, double radius,
         const std::vector<int>& stepCounts, const std::vector<int>& orbitCounts)
