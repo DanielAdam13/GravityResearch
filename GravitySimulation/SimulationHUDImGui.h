@@ -1,8 +1,11 @@
 #pragma once
 #include "ImGuiScene.h"
+
+#include "SimulationConstants.h"
 #include "Tests/IntegratorTest.h"
 #include "Tests/CheckpointTest.h"
 #include "Tests/PrecisionComparisonTest.h"
+#include "Tests/StepCountTest.h"
 
 #include <vector>
 #include <numbers>
@@ -57,11 +60,30 @@ namespace gravity
 	private:
 		GravitySimulationApp* m_App; // Cached ref
 
-		double m_TestMu;
+		double m_TestMu{ physConstants::MoonMu / (physConstants::EarthMu + physConstants::MoonMu) };
 		double m_TestPhase{ 0.0 };
-		double m_TestTProp{ 2 * std::numbers::pi };
-		int m_TestStepsPerLocal{ 200 };
+		const double m_TestTProp{ 2 * std::numbers::pi };
+		int m_TestStepsPerLocal{ 800 };
 
 		std::vector<PrecisionRow> m_PrecisionRows;
+	};
+
+	class SimulationHUDImGui4 final : public ge::ImGuiInstance
+	{
+	public:
+		SimulationHUDImGui4(GravitySimulationApp* app);
+		~SimulationHUDImGui4() override = default;
+
+		void UpdateImGui(float) override {}
+		void RenderImGui() override;
+
+	private:
+		GravitySimulationApp* m_App; // Cached ref
+
+		const double m_TestMu{ physConstants::MoonMu / (physConstants::EarthMu + physConstants::MoonMu) };
+		const double m_TestTProp{ 2 * std::numbers::pi };
+		double m_TestTolerance{ 0.01 };
+
+		std::vector<StepToleranceRow> m_StepToleranceRows;
 	};
 }

@@ -1,8 +1,6 @@
 #include "SimulationHUDImGui.h"
 #include "GravitySimulationApp.h"
 
-#include "SimulationConstants.h"
-
 #include <imgui.h>
 #include <array>
 
@@ -142,8 +140,7 @@ void gravity::SimulationHUDImGui2::RenderImGui()
 }
 
 gravity::SimulationHUDImGui3::SimulationHUDImGui3(GravitySimulationApp* app)
-	:m_App{ app },
-	m_TestMu{ physConstants::MoonMu / (physConstants::EarthMu + physConstants::MoonMu) }
+	:m_App{ app }
 {
 }
 
@@ -190,6 +187,82 @@ void gravity::SimulationHUDImGui3::RenderImGui()
 				ImGui::TableNextColumn(); ImGui::Text("%.2e", row.devDouble);
 				ImGui::TableNextColumn(); ImGui::Text("%.2e", row.devFloat);
 
+			}
+			ImGui::EndTable();
+		}
+	}
+
+	ImGui::End();
+}
+
+gravity::SimulationHUDImGui4::SimulationHUDImGui4(GravitySimulationApp* app)
+	:m_App{ app },
+	m_TestMu{ physConstants::MoonMu / (physConstants::EarthMu + physConstants::MoonMu) }
+{
+}
+
+void gravity::SimulationHUDImGui4::RenderImGui()
+{
+	if (!m_App)
+		return;
+
+	ImGui::Begin("Step Tolerance test");
+
+	// -----------------------------------------------------------------
+	// Visualization toggles
+	// -----------------------------------------------------------------
+	ImGui::Spacing();
+	ImGui::TextUnformatted("At what number of steps per local orbital period N does doubling the step count change the determined failure distance by less than [tolerance]?");
+	ImGui::Separator();
+
+	ImGui::InputDouble("tolerance", &m_TestTolerance, 0.0, 0.0, "%.4f");
+
+	std::vector<int> steps{ 25, 50, 100, 200, 400, 800, 1600 };
+
+	// Only on the button press
+	if (ImGui::Button("Run test") && m_TestMu > 0.0)
+	{
+		m_StepToleranceRows = RunStepToleranceTest(m_TestMu, m_TestTProp, m_TestTolerance, steps);
+	}
+
+	if (!m_StepToleranceRows.empty())
+	{
+		// Show if failure distance is valid (look at FailureDistanceSearch())
+		// r_f < 0 -> beyond the tolerance -> we don't care
+		// r_f = 0 -> beyond rolerance even at lo(integration error) -> early out
+		auto showFailure = [](double rf, double change)
+			{
+				if (rf < 0.0)
+					ImGui::TextUnformatted("beyond range");
+				else if (rf == 0.0)
+					ImGui::TextUnformatted("undetermined"); // Fails even at the smallest radius
+				else
+				{
+					if(change < 0.0)
+						ImGui::Text("%.5f", rf);
+					else
+						ImGui::Text("%.5f (%.4f%%)", rf, change * 100.0);
+				}
+			};
+
+		if (ImGui::BeginTable("stepTolerance1%", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+		{
+			ImGui::TableSetupColumn("N(steps)");
+			ImGui::TableSetupColumn("phase = 0");
+			ImGui::TableSetupColumn("phase = pi / 2");
+			ImGui::TableSetupColumn("phase = pi");
+			ImGui::TableSetupColumn("phase = 3pi/2");
+			ImGui::TableHeadersRow();
+
+			for (const auto& row : m_StepToleranceRows)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn(); ImGui::Text("%d", row.stepCount);
+				for (size_t p{ 0 }; p < 4; ++p)
+				{
+					ImGui::TableNextColumn();
+					showFailure(row.failureDistance[p], row.failureChange[p]);
+				}
 			}
 			ImGui::EndTable();
 		}

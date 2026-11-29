@@ -11,7 +11,7 @@ add_executable(GravitySimulation WIN32
     "Components/CelestialBodyComponent.h" "Components/CelestialBodyComponent.cpp" 
     "SimulationConstants.h" 
     "Components/TrailComponent.h" "Components/TrailComponent.cpp"
-    "Scenario.h" "Tests/CheckpointTest.h" "Tests/PrecisionComparisonTest.h")
+    "Scenario.h" "Tests/CheckpointTest.h" "Tests/PrecisionComparisonTest.h" "Tests/StepCountTest.h")
 
 target_include_directories(GravitySimulation PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}

@@ -14,6 +14,15 @@ namespace gravity
 		Vec2<T> velocity;
 	};
 
+	template <typename To, typename From>
+	State<To> CastState(const State<From>& s)
+	{
+		return {
+			{ To(s.position.x), To(s.position.y) },
+			{ To(s.velocity.x), To(s.velocity.y) }
+		};
+	}
+
 	struct BodyData
 	{
 		std::string name;
@@ -52,7 +61,7 @@ namespace gravity
 	class TwoBody final : public BaseModel<T>
 	{
 	public:
-		explicit TwoBody(T mu, const Vec2<T>& centralPosition = { T(0), T(0)}) // Takes gravitational prameter -> mu = G * M
+		explicit TwoBody(T mu, const Vec2<T>& centralPosition = { T(0), T(0)}) // mu = G * M
 			:BaseModel<T>(),
 			m_Mu{ mu },
 			m_CentralPosition{ centralPosition }
@@ -97,7 +106,7 @@ namespace gravity
 		 */
 		Vec4<T> F(const Vec4<T>& s) const
 		{
-			const T dx{ s.x - m_CentralPosition.x };   // vector from central body to satellite
+			const T dx{ s.x - m_CentralPosition.x }; // Vector from central body to satellite
 			const T dy{ s.y - m_CentralPosition.y };
 			const T r2{ dx * dx + dy * dy };
 			const T r3{ r2 * std::sqrt(r2) }; // r^3

@@ -44,7 +44,7 @@ namespace gravity
 		return { pos, vel };
 	}
 
-	// Comverting a PCR3BP state to Earth-Centered coordinates
+	// Converting a PCR3BP state to Earth-Centered coordinates
 	// (Redoing Pcr3bpStart's output to its initial relativeStart)
 	inline State<double> RotatingToEathCentered(const State<double>& state, double massRatio, double t)
 	{
@@ -59,19 +59,11 @@ namespace gravity
 		return { pos,  vel };
 	}
 
-	template <typename To, typename From>
-	State<To> CastState(const State<From>& s)
-	{
-		return { 
-			{ To(s.position.x), To(s.position.y) }, 
-			{ To(s.velocity.x), To(s.velocity.y) } 
-		};
-	}
-
 	// Comparing both models' current state's position at the same:
 	// - Time
 	// - Steps
 	// - Step Size (time interval h)
+	// Output: Failure Distance
 	template<typename T>
 	double MaxRelativeDeviation(double mu, const Scenario& scenario, double tProp, int stepsPerLocalPeriod)
 	{
@@ -102,5 +94,31 @@ namespace gravity
 		}
 		
 		return maxDeviation / scenario.r0;
+	}
+
+	// Returns smallest r0 where deviation exceeds tolerance.
+	// !!! Valid because in double the deviation grows monotonically with r0 !!!
+	// For float this would not be valid since it changes eratically.
+	inline double FailureDistanceSearch(double mu, double phase, double tProp, int stepsPerLocal, double tolerance,
+		double lo = 0.01, double hi = 0.6)
+	{
+		auto deviationLambda = [&](double r0) { return MaxRelativeDeviation<double>(mu, { r0, phase }, tProp, stepsPerLocal); };
+
+		if (deviationLambda(hi) < tolerance) // r_f beyond the tolerance -> we don't care
+		{
+			return -1.0;
+		}
+		if (deviationLambda(lo) > tolerance) // r_f beyond rolerance even at lo(integration error) -> early out
+		{
+			return 0.0;
+		}
+
+		for (int i{}; i < 30 && hi / lo > 1.0 + 1e-10; ++i)
+		{
+			const double mid{ std::sqrt(lo * hi) };
+			(deviationLambda(mid) > tolerance ? hi : lo) = mid;
+		}
+
+		return std::sqrt(lo * hi);
 	}
 }
