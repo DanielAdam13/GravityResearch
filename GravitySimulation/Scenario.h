@@ -60,22 +60,22 @@ namespace gravity
 	}
 
 	// Comparing both models' current state's position at the same:
-	// - Time
+	// - Time -> tPropagation
 	// - Steps
 	// - Step Size (time interval h)
 	// Output: Failure Distance
 	template<typename T>
-	double MaxRelativeDeviation(double mu, const Scenario& scenario, double tProp, int stepsPerLocalPeriod)
+	double MaxRelativeDeviation(double mu, const Scenario& scenario, double tPropagation, int stepsPerLocalPeriod)
 	{
 		const Pcr3bp<T> pcrModel{ static_cast<T>(mu) };
 		const TwoBody<T> tbModel{ static_cast<T>(1.0 - mu) }; // 1 - mu is the Earth's grav param
 
 		// T_loc = 2pi * r0^1.5 / sqrt(1−mu)
 		const double tLocal{ 2.0 * std::numbers::pi * std::pow(scenario.r0, 1.5) / std::sqrt(1.0 - mu) };
-		// Steps n = ceil(tProp / (T_loc / N))
-		const long long n{ static_cast<long long>(std::ceil(tProp / (tLocal / stepsPerLocalPeriod))) };
-		// Step size h = tProp / n (time period)
-		const T h{ static_cast<T>(tProp / n) };
+		// Steps n = ceil(tPropagation / (T_loc / N))
+		const long long n{ static_cast<long long>(std::ceil(tPropagation / (tLocal / stepsPerLocalPeriod))) };
+		// Step size h = tPropagation / n (time period)
+		const T h{ static_cast<T>(tPropagation / n) };
 		const double hDouble{ static_cast<double>(h) }; // Real time period in physics
 
 		State<T> statePcr{ CastState<T>(Pcr3bpStart(scenario, mu)) };
@@ -99,26 +99,29 @@ namespace gravity
 	// Returns smallest r0 where deviation exceeds tolerance.
 	// !!! Valid because in double the deviation grows monotonically with r0 !!!
 	// For float this would not be valid since it changes eratically.
-	inline double FailureDistanceSearch(double mu, double phase, double tProp, int stepsPerLocal, double tolerance,
-		double lo = 0.01, double hi = 0.6)
+	inline double FailureDistanceSearch(double mu, double phase, double tPropagation, int stepsPerLocal, double tolerance,
+		double lowLimit = 0.01, double highLimit = 0.6)
 	{
-		auto deviationLambda = [&](double r0) { return MaxRelativeDeviation<double>(mu, { r0, phase }, tProp, stepsPerLocal); };
+		auto deviationLambda = [&](double r0) { return MaxRelativeDeviation<double>(mu, { r0, phase }, tPropagation, stepsPerLocal); };
 
-		if (deviationLambda(hi) < tolerance) // r_f beyond the tolerance -> we don't care
+		// Tolerance not reached before highLimit
+		if (deviationLambda(highLimit) < tolerance) // r_f beyond the tolerance -> we don't care
 		{
 			return -1.0;
 		}
-		if (deviationLambda(lo) > tolerance) // r_f beyond rolerance even at lo(integration error) -> early out
+
+		// The deviation already exceed the tolerance at lowLimit
+		if (deviationLambda(lowLimit) > tolerance) // r_f beyond rolerance even at lowLimit(integration error) -> early out
 		{
 			return 0.0;
 		}
 
-		for (int i{}; i < 30 && hi / lo > 1.0 + 1e-10; ++i)
+		for (int i{}; i < 30 && highLimit / lowLimit > 1.0 + 1e-10; ++i)
 		{
-			const double mid{ std::sqrt(lo * hi) };
-			(deviationLambda(mid) > tolerance ? hi : lo) = mid;
+			const double mid{ std::sqrt(lowLimit * highLimit) };
+			(deviationLambda(mid) > tolerance ? highLimit : lowLimit) = mid;
 		}
 
-		return std::sqrt(lo * hi);
+		return std::sqrt(lowLimit * highLimit);
 	}
 }

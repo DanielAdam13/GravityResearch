@@ -124,9 +124,6 @@ void gravity::GravitySimulationApp::Load()
 	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui3>(this));
 	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui4>(this));
 
-	auto result{ MaxRelativeDeviation<float>(0.0121506, Scenario{0.1, 0.0}, 2 * std::numbers::pi, 1000) };
-	result;
-
 	// 5. Bind commands
 	BindInputCommands();
 }

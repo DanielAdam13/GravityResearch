@@ -62,7 +62,7 @@ namespace gravity
 
 		double m_TestMu{ physConstants::MoonMu / (physConstants::EarthMu + physConstants::MoonMu) };
 		double m_TestPhase{ 0.0 };
-		const double m_TestTProp{ 2 * std::numbers::pi };
+		const double m_TestTProp{ 2 * std::numbers::pi }; // 2*pi -> full revolution, one Earth-Moon period
 		int m_TestStepsPerLocal{ 800 };
 
 		std::vector<PrecisionRow> m_PrecisionRows;
@@ -81,7 +81,7 @@ namespace gravity
 		GravitySimulationApp* m_App; // Cached ref
 
 		const double m_TestMu{ physConstants::MoonMu / (physConstants::EarthMu + physConstants::MoonMu) };
-		const double m_TestTProp{ 2 * std::numbers::pi };
+		const double m_TestTProp{ 2 * std::numbers::pi }; // 2*pi -> full revolution, one Earth-Moon period
 		double m_TestTolerance{ 0.01 };
 
 		std::vector<StepToleranceRow> m_StepToleranceRows;

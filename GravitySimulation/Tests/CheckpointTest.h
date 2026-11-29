@@ -23,6 +23,7 @@ namespace gravity
     // Check 2 : MaxRelativeDeviation for 200 and 400 steps should be close to 0.
     inline std::vector<CheckResult> RunCheckpoints(double mu)
     {
+        // 2*pi -> full revolution, one Earth-Moon period
         constexpr double twoPi{ 2.0 * std::numbers::pi };
         std::vector<CheckResult> out;
 
