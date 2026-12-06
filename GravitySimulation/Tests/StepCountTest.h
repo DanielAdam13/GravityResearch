@@ -5,6 +5,7 @@
 #include <numbers>
 
 #include "Scenario.h"
+#include "PhysicsHelpers.h"
 
 namespace gravity
 {
@@ -19,7 +20,8 @@ namespace gravity
 
     // Decide on the step count per local orbit:
     // At what point the returned Failure Distance is < [tolerance] for step count of N and 2N?
-    inline std::vector<StepToleranceRow> RunStepToleranceTest(double mu, double tPropagation, double tolerance, const std::vector<int>& steps)
+    inline std::vector<StepToleranceRow> RunStepToleranceTest(double mu, double tPropagation, double tolerance,
+        integrators::Integrator technique, const std::vector<int>& steps)
     {
         std::vector<StepToleranceRow> rows;
         rows.reserve(steps.size());
@@ -39,7 +41,7 @@ namespace gravity
 
             for (size_t ph{ 0 }; ph < PhaseChecks.size(); ++ph)
             {
-                row.failureDistance[ph] = FailureDistanceSearch(mu, PhaseChecks[ph], tPropagation, steps[i], tolerance);
+                row.failureDistance[ph] = FailureDistanceSearch(mu, PhaseChecks[ph], tPropagation, steps[i], tolerance, technique);
 
                 if (i > 0) // Ignore first row
                 {

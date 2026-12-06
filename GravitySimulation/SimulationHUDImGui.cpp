@@ -14,7 +14,7 @@ void gravity::SimulationHUDImGui::RenderImGui()
 	if (!m_App)
 		return;
 
-	ImGui::Begin("(H1) Double vs Float numerical errors");
+	ImGui::Begin("(supporting H1) Double vs Float numerical errors");
 
 	// -----------------------------------------------------------------
 	// Visualization toggles
@@ -97,7 +97,7 @@ void gravity::SimulationHUDImGui2::RenderImGui()
 	if (!m_App)
 		return;
 
-	ImGui::Begin("(H1 optional) Checkpoints");
+	ImGui::Begin("(optional for H1) Checkpoints");
 
 	// -----------------------------------------------------------------
 	// Visualization toggles
@@ -149,7 +149,7 @@ void gravity::SimulationHUDImGui3::RenderImGui()
 	if (!m_App)
 		return;
 
-	ImGui::Begin("(H1) Precision test");
+	ImGui::Begin("(supporting H1) Precision test");
 
 	// -----------------------------------------------------------------
 	// Visualization toggles
@@ -218,11 +218,12 @@ void gravity::SimulationHUDImGui4::RenderImGui()
 	ImGui::InputDouble("tolerance", &m_TestTolerance, 0.0, 0.0, "%.4f");
 
 	std::vector<int> steps{ 25, 50, 100, 200, 400, 800, 1600 };
+	std::vector<int> stepsE{ 1000000 };
 
 	// Only on the button press
 	if (ImGui::Button("Run test") && m_TestMu > 0.0)
 	{
-		m_StepToleranceRows = RunStepToleranceTest(m_TestMu, m_TestTProp, m_TestTolerance, steps);
+		m_StepToleranceRows = RunStepToleranceTest(m_TestMu, m_TestTProp, m_TestTolerance, gravity::integrators::Integrator::Euler, stepsE );
 	}
 
 	if (!m_StepToleranceRows.empty())

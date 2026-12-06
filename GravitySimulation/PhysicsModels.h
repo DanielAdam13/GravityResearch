@@ -8,36 +8,17 @@
 namespace gravity
 {
 	template <typename T>
-	struct State
-	{
-		Vec2<T> position; 
-		Vec2<T> velocity;
-	};
-
-	template <typename To, typename From>
-	State<To> CastState(const State<From>& s)
-	{
-		return {
-			{ To(s.position.x), To(s.position.y) },
-			{ To(s.velocity.x), To(s.velocity.y) }
-		};
-	}
-
-	// Measurements (energy, Jacobi) are always computed in double
-	template <typename T>
-	inline glm::dvec4 ToDouble(const State<T>& s) noexcept
-	{
-		return { static_cast<double>(s.position.x), static_cast<double>(s.position.y),
-				 static_cast<double>(s.velocity.x), static_cast<double>(s.velocity.y) };
-	}
-
-	template <typename T>
 	class BaseModel
 	{
 	public:
 		BaseModel() = default;
 
 		virtual ~BaseModel() = default;
+
+		inline State<T> Step(const State<T>& s, T h, integrators::Integrator method) const
+		{
+			return (method == integrators::Integrator::Rk4) ? Rk4Step(s, h) : EulerStep(s, h);
+		}
 
 		virtual State<T> Rk4Step(const State<T>& s, T h) const = 0;
 		virtual State<T> EulerStep(const State<T>& s, T h) const = 0;
@@ -67,7 +48,7 @@ namespace gravity
 			const Vec4<T> y{ s.position, s.velocity }; // (x, y, vx, vy)
 
 			// RK4
-			const Vec4<T> newY{ helpers::integrators::Rk4<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
+			const Vec4<T> newY{ integrators::Rk4<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
 				{
 					return TwoBody::F(q);
 				}) };
@@ -82,7 +63,7 @@ namespace gravity
 			const Vec4<T> y{ s.position, s.velocity }; // (x, y, vx, vy)
 
 			// Euler
-			const Vec4<T> newY{ helpers::integrators::Euler<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
+			const Vec4<T> newY{ integrators::Euler<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
 				{
 					return TwoBody::F(q);
 				}) };
@@ -140,7 +121,7 @@ namespace gravity
 			const Vec4<T> y{ s.position, s.velocity }; // (x, y, vx, vy)
 
 			// RK4
-			Vec4<T> newY{ helpers::integrators::Rk4<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
+			Vec4<T> newY{ integrators::Rk4<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
 				{
 					return Pcr3bp::F(q);
 				}) };
@@ -155,7 +136,7 @@ namespace gravity
 			const Vec4<T> y{ s.position, s.velocity }; // (x, y, vx, vy)
 
 			// Euler
-			Vec4<T> newY{ helpers::integrators::Euler<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
+			Vec4<T> newY{ integrators::Euler<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
 				{
 					return Pcr3bp::F(q);
 				}) };

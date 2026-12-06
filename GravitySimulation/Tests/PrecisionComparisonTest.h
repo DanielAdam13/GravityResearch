@@ -24,8 +24,8 @@ namespace gravity
         for (const double r0 : radii)
         {
             const Scenario sc{ r0, phase };
-            rows.push_back({ r0, MaxRelativeDeviation<double>(mu, sc, tPropagation, stepsPerLocal),
-                                 MaxRelativeDeviation<float>(mu, sc, tPropagation, stepsPerLocal) });
+            rows.push_back({ r0, MaxRelativeDeviation<double>(mu, sc, tPropagation, stepsPerLocal, integrators::Integrator::Rk4).maxRelativeDeviation,
+                                 MaxRelativeDeviation<float>(mu, sc, tPropagation, stepsPerLocal, integrators::Integrator::Rk4).maxRelativeDeviation });
         }
         return rows;
     }

@@ -17,49 +17,73 @@ namespace gravity
 		double radius; // Physical radius
 	};
 
-	namespace helpers
+	template <typename T>
+	struct State
 	{
-		namespace integrators
+		Vec2<T> position;
+		Vec2<T> velocity;
+	};
+
+	template <typename To, typename From>
+	State<To> CastState(const State<From>& s)
+	{
+		return {
+			{ To(s.position.x), To(s.position.y) },
+			{ To(s.velocity.x), To(s.velocity.y) }
+		};
+	}
+
+	// Measurements (energy, Jacobi) are always computed in double
+	template <typename T>
+	inline glm::dvec4 ToDouble(const State<T>& s) noexcept
+	{
+		return { static_cast<double>(s.position.x), static_cast<double>(s.position.y),
+				 static_cast<double>(s.velocity.x), static_cast<double>(s.velocity.y) };
+	}
+
+	namespace integrators
+	{
+		enum class Integrator
 		{
-			enum class Integrator
-			{
-				Euler,
-				Rk4
-			};
+			Euler,
+			Rk4
+		};
 
-			// The Rk4 formula:
-			// input y -> current state 
-			// output y' -> new state
-			template <typename T, typename Deriv>
-			Vec4<T> Rk4(const Vec4<T>& y, T h, Deriv&& f)
-			{
-				const T half{ T(0.5) };
+		// The Rk4 formula:
+		// input y -> current state 
+		// output y' -> new state
+		template <typename T, typename Deriv>
+		Vec4<T> Rk4(const Vec4<T>& y, T h, Deriv&& f)
+		{
+			const T half{ T(0.5) };
 
-				const Vec4<T> k1{ f(y) }; // beginning
-				const Vec4<T> k2{ f(y + (half * h) * k1) }; // midpoint, using k1
-				const Vec4<T> k3{ f(y + (half * h) * k2) }; // midpoint, using k2
-				const Vec4<T> k4{ f(y + h * k3) }; // end, suing k3
+			const Vec4<T> k1{ f(y) }; // beginning
+			const Vec4<T> k2{ f(y + (half * h) * k1) }; // midpoint, using k1
+			const Vec4<T> k3{ f(y + (half * h) * k2) }; // midpoint, using k2
+			const Vec4<T> k4{ f(y + h * k3) }; // end, suing k3
 
-				const Vec4<T> newY{ y + (h / T(6)) * (k1 + T(2) * k2 + T(2) * k3 + k4) };
+			const Vec4<T> newY{ y + (h / T(6)) * (k1 + T(2) * k2 + T(2) * k3 + k4) };
 
-				return newY;
-			}
-
-			// The Euler integrator:
-			// state0 + intervals * change = state1
-			template<typename T, typename Deriv>
-			Vec4<T> Euler(const Vec4<T>& y, T h, Deriv&& f)
-			{
-				return y + h * f(y);
-			}
-
-			// Euler uses only 1 simple evalutaions where Rk4 makes 4.
-			inline constexpr int StagesPerStep(Integrator intTechnique)
-			{
-				return intTechnique == Integrator::Euler ? 1 : 4;
-			}
+			return newY;
 		}
 
+		// The Euler integrator:
+		// state0 + intervals * change = state1
+		template<typename T, typename Deriv>
+		Vec4<T> Euler(const Vec4<T>& y, T h, Deriv&& f)
+		{
+			return y + h * f(y);
+		}
+
+		// Euler uses only 1 simple evalutaions where Rk4 makes 4.
+		inline constexpr int StagesPerStep(Integrator intTechnique)
+		{
+			return intTechnique == Integrator::Euler ? 1 : 4;
+		}
+	}
+
+	namespace helpers
+	{
 		// Kepler's third law: T = 2pi * sqrt(a^3 / mu)
 		// a is the simi-major axis which is the radius for a circular orbit
 		inline double OrbitPeriod(double semiMajorAxis, double mu) noexcept
@@ -101,6 +125,16 @@ namespace gravity
 
 			return posX * posX + posY * posY + 2.0 * (1.0 - massRatio) / r1 + 2.0 * massRatio / r2 -
 				glm::dot(vel, vel);
+		}
+
+		inline long long StepCount(double mu, double r0, double tProp, int stepsPerLocalPeriod)
+		{
+			// T_loc = 2pi * r0^1.5 / sqrt(1?mu)
+			const double tLocal{ 2.0 * std::numbers::pi * std::pow(r0, 1.5) / std::sqrt(1.0 - mu) };
+			// Steps n = ceil(tPropagation / (T_loc / N))
+			const long long n{ static_cast<long long>(std::ceil(tProp / (tLocal / stepsPerLocalPeriod))) };
+
+			return n;
 		}
 	}
 }

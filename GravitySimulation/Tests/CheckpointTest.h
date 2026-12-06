@@ -39,8 +39,8 @@ namespace gravity
         out.push_back({ "Conversion at t=0", worst, 1e-13, worst < 1e-13 });
 
         // Do both models agree if the physics are right for when mu = 0 (Moon’s mass is 0)?
-        const double d200{ MaxRelativeDeviation<double>(1e-12, { 0.1, 0.0 }, twoPi, 200) };
-        const double d400{ MaxRelativeDeviation<double>(1e-12, { 0.1, 0.0 }, twoPi, 400) };
+        const double d200{ MaxRelativeDeviation<double>(1e-12, { 0.1, 0.0 }, twoPi, 200, integrators::Integrator::Rk4).maxRelativeDeviation };
+        const double d400{ MaxRelativeDeviation<double>(1e-12, { 0.1, 0.0 }, twoPi, 400, integrators::Integrator::Rk4).maxRelativeDeviation };
         out.push_back({ "mu->0 deviation, N=200", d200, 1e-4, d200 < 1e-4 });
         out.push_back({ "mu->0 halving ratio",   d200 / d400, 16.0, d200 / d400 > 16.0 });
 
