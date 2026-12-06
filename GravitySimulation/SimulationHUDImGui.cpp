@@ -14,7 +14,7 @@ void gravity::SimulationHUDImGui::RenderImGui()
 	if (!m_App)
 		return;
 
-	ImGui::Begin("Double vs Float numerical errors");
+	ImGui::Begin("(H1) Double vs Float numerical errors");
 
 	// -----------------------------------------------------------------
 	// Visualization toggles
@@ -97,7 +97,7 @@ void gravity::SimulationHUDImGui2::RenderImGui()
 	if (!m_App)
 		return;
 
-	ImGui::Begin("Checkpoints");
+	ImGui::Begin("(H1 optional) Checkpoints");
 
 	// -----------------------------------------------------------------
 	// Visualization toggles
@@ -149,7 +149,7 @@ void gravity::SimulationHUDImGui3::RenderImGui()
 	if (!m_App)
 		return;
 
-	ImGui::Begin("Precision test");
+	ImGui::Begin("(H1) Precision test");
 
 	// -----------------------------------------------------------------
 	// Visualization toggles
@@ -206,7 +206,7 @@ void gravity::SimulationHUDImGui4::RenderImGui()
 	if (!m_App)
 		return;
 
-	ImGui::Begin("Step Tolerance test");
+	ImGui::Begin("(H1) Step Tolerance test");
 
 	// -----------------------------------------------------------------
 	// Visualization toggles

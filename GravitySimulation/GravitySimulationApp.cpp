@@ -120,7 +120,7 @@ void gravity::GravitySimulationApp::Load()
 
 	// 4. ImGui control panel.
 	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui>(this));
-	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui2>(this));
+	//scene.AddImGuiScene(std::make_unique<SimulationHUDImGui2>(this));
 	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui3>(this));
 	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui4>(this));
 
