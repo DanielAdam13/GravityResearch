@@ -129,8 +129,10 @@ namespace gravity
 
 		inline long long StepCount(double mu, double r0, double tProp, int stepsPerLocalPeriod)
 		{
+			// Kepler's third law:
 			// T_loc = 2pi * r0^1.5 / sqrt(1?mu)
 			const double tLocal{ 2.0 * std::numbers::pi * std::pow(r0, 1.5) / std::sqrt(1.0 - mu) };
+
 			// Steps n = ceil(tPropagation / (T_loc / N))
 			const long long n{ static_cast<long long>(std::ceil(tProp / (tLocal / stepsPerLocalPeriod))) };
 

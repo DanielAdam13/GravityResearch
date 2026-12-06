@@ -123,6 +123,7 @@ void gravity::GravitySimulationApp::Load()
 	//scene.AddImGuiScene(std::make_unique<SimulationHUDImGui2>(this));
 	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui3>(this));
 	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui4>(this));
+	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui5>(this));
 
 	// 5. Bind commands
 	BindInputCommands();

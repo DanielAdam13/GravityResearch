@@ -65,6 +65,7 @@ namespace gravity
 	{
 		double maxRelativeDeviation; // Falure Distance
 		std::uint64_t derivativeEvaluations; // How many equations to reach - H2
+		double minDeviation;
 	};
 
 	// Comparing both models' current state's position at the same:
@@ -117,22 +118,26 @@ namespace gravity
 	// For float this would not be valid since it changes eratically.
 	inline DeviationResult FailureDistanceBinarySearch(double mu, double phase, double tPropagation, int stepsPerLocal, double tolerance,
 		integrators::Integrator technique,
-		double lowLimit = 0.01, double highLimit = 0.6, double ratio = 1.1)
+		double lowLimit = 0.02, double highLimit = 0.6, double ratio = 1.1)
 	{
 		// Max Relative deviation for a radius r0
 		auto dev = [&](double r0) { return MaxRelativeDeviation<double>(mu, { r0, phase }, tPropagation, stepsPerLocal, technique); };
 
 		double fail{ highLimit };
+		double minDev{ dev(fail).maxRelativeDeviation };
 
 		// If deviation is already below the tolerance:
-		if (dev(fail).maxRelativeDeviation < tolerance)
-			return { -1.0, 0 }; // Beyond range
+		if (minDev < tolerance)
+			return { -1.0, 0, minDev }; // Beyond range
 
 		double pass{ -1.0 };
 		for (double r{ highLimit / ratio }; r >= lowLimit; r /= ratio)
 		{
+			const double d{ dev(r).maxRelativeDeviation };
+			minDev = std::min(minDev, d); // Store min dev
+
 			// Stop at first deviation where < tol
-			if (dev(r).maxRelativeDeviation < tolerance) 
+			if (d < tolerance) 
 			{ 
 				pass = r; 
 				break;
@@ -141,7 +146,7 @@ namespace gravity
 		}
 
 		if (pass < 0.0)
-			return { 0.0, 0 }; // Never passes: integration error dominates
+			return { 0.0, 0, minDev }; // Never passes: integration error dominates
 
 		// Bisection in log(r0) and return the midpoint
 		for (int i{ 0 }; i < 60 && fail / pass > 1.0 + 1e-6; ++i)
@@ -154,6 +159,6 @@ namespace gravity
 				pass = mid;
 		}
 
-		return { std::sqrt(pass * fail), dev(std::sqrt(pass * fail)).derivativeEvaluations };
+		return { std::sqrt(pass * fail), dev(std::sqrt(pass * fail)).derivativeEvaluations, minDev };
 	}
 }

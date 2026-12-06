@@ -2,10 +2,12 @@
 #include "ImGuiScene.h"
 
 #include "SimulationConstants.h"
-#include "Tests/IntegratorTest.h"
+#include "PhysicsHelpers.h"
+#include "Tests/ErrorTest.h"
 #include "Tests/CheckpointTest.h"
 #include "Tests/PrecisionComparisonTest.h"
 #include "Tests/StepCountTest.h"
+#include "Tests/IntegratorTest.h"
 
 #include <vector>
 #include <numbers>
@@ -29,8 +31,8 @@ namespace gravity
 
 		double m_TestMu{ 1.0 };
 		double m_TestRadius{ 1.0 };
-		std::vector<ConvergenceRow> m_DoubleRows;
-		std::vector<ConvergenceRow> m_FloatRows;
+		std::vector<ErrorRow> m_DoubleRows;
+		std::vector<ErrorRow> m_FloatRows;
 	};
 
 	class SimulationHUDImGui2 final : public ge::ImGuiInstance
@@ -86,5 +88,25 @@ namespace gravity
 		double m_TestTolerance{ 0.01 };
 
 		std::vector<StepToleranceRow> m_StepToleranceRows;
+	};
+
+	class SimulationHUDImGui5 final : public ge::ImGuiInstance
+	{
+	public:
+		SimulationHUDImGui5(GravitySimulationApp* app);
+		~SimulationHUDImGui5() override = default;
+
+		void UpdateImGui(float) override {}
+		void RenderImGui() override;
+
+	private:
+		GravitySimulationApp* m_App; // Cached ref
+
+		const double m_TestMu{ physConstants::MoonMu / (physConstants::EarthMu + physConstants::MoonMu) };
+		const double m_TestTProp{ 2 * std::numbers::pi }; // 2*pi -> full revolution, one Earth-Moon period
+		double m_TestTolerance{ 0.05 };
+
+		std::vector<IntergratorEvaluationRow> m_IntegratorEvaluationRowsRk4;
+		std::vector<IntergratorEvaluationRow> m_IntegratorEvaluationRowsEuler;
 	};
 }

@@ -1,11 +1,12 @@
 #pragma once
 
+#include "Scenario.h"
+#include "PhysicsHelpers.h"
+
 #include <vector>
 #include <array>
 #include <numbers>
-
-#include "Scenario.h"
-#include "PhysicsHelpers.h"
+#include <cstdint>
 
 namespace gravity
 {
@@ -41,7 +42,7 @@ namespace gravity
 
             for (size_t ph{ 0 }; ph < PhaseChecks.size(); ++ph)
             {
-                row.failureDistance[ph] = FailureDistanceSearch(mu, PhaseChecks[ph], tPropagation, steps[i], tolerance, technique);
+                row.failureDistance[ph] = FailureDistanceBinarySearch(mu, PhaseChecks[ph], tPropagation, steps[i], tolerance, technique).maxRelativeDeviation;
 
                 if (i > 0) // Ignore first row
                 {

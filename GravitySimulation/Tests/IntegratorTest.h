@@ -1,67 +1,60 @@
 #pragma once
-#include <string>
-#include <vector>
-#include <sstream>
-#include <numbers>
 
-#include "PhysicsModels.h"
+#include "Scenario.h"
+#include "PhysicsHelpers.h"
+
+#include <vector>
+#include <array>
+#include <numbers>
+#include <cstdint>
 
 namespace gravity
 {
-    struct ConvergenceRow
+    struct IntergratorEvaluationRow
     {
-        int stepsPerOrbit;
-        int orbits;
-        double radiusError; // Always double because will be displayed in HUD
-        double positionError;
-        double energyDrift;
+        int stepCount;
+        double failureDistance;
+        double failureChange;
+        double minFailureDistance;
+        std::uint64_t evaluationCount;
     };
 
-    // What happens if we use float (vec4) instead of double (dvec4) for physics? 
-    // What happens if State position and velocity use vec2 instead of dvec2, 
-    // the two body model’s equation of motion function returns a vec4, mu is a float, physics helpers for Rk4 and Orbital period all return floats?
-    template <typename T>
-    inline std::vector<ConvergenceRow> RunStepConvergence(double mu, double radius,
-        const std::vector<int>& stepCounts, const std::vector<int>& orbitCounts)
+    inline constexpr double PhaseCheck{ 0.0 };
+
+    // Decide on the step count per local orbit:
+    // At what point the returned Failure Distance is < [tolerance] for step count of N and 2N?
+    inline std::vector<IntergratorEvaluationRow> RunIntegratorTest(double mu, double tPropagation, double tolerance,
+        integrators::Integrator technique, const std::vector<int>& steps)
     {
-        std::vector<ConvergenceRow> rows;
+        std::vector<IntergratorEvaluationRow> rows;
+        rows.reserve(steps.size());
 
-        const TwoBody<T> model{ static_cast<T>(mu) };
-        const double period{ 2.0 * std::numbers::pi *std::sqrt(radius * radius * radius / mu) };
-        const T speed{ static_cast<T>(std::sqrt(mu / radius)) }; // Circular orbit speed
-
-        const State<T> initialS{ { static_cast<T>(radius), T(0) }, { T(0), speed } };
-        const glm::dvec4 initialSDouble{ ToDouble(initialS) };
-
-        const double radius0{ glm::length(glm::dvec2{ initialSDouble.x, initialSDouble.y }) };
-        const double energy0{ helpers::SpecificEnergy(initialSDouble, mu) }; // Physics is in double
-
-        for (const int n : stepCounts)
-        {
-            const T h{ static_cast<T>(period / n) }; // N steps per orbit
-            for (const int orbits : orbitCounts)
+        auto changeLambda = [](double failure2N, double failureN) -> double
             {
-                State<T> s{ initialS };
-                for (long long i{ 0 }; i < static_cast<long long>(n) * orbits; ++i)
-                {
-                    s = model.Rk4Step(s, h);
-                }
+                if (failure2N <= 0.0 || failureN <= 0.0)
+                    return -1.0;
 
-                // Output measurments are in double
-                // ----------------------------------------
-                const glm::dvec4 doubleS{ ToDouble(s) };
-                // New radius
-                const double r{ glm::length(glm::dvec2{ doubleS.x, doubleS.y }) };
-                // New energy
-                const double e{ helpers::SpecificEnergy(doubleS, mu) };
-                // ----------------------------------------
+                return std::abs(failure2N - failureN) / failure2N;
+            };
 
-                rows.push_back({ n, orbits,
-                    std::abs(r - radius0),
-                    glm::length(glm::dvec2{ doubleS.x - initialSDouble.x, doubleS.y - initialSDouble.y }),
-                    std::abs(e - energy0) / std::abs(energy0) });
+        for (size_t i{}; i < steps.size(); ++i)
+        {
+            IntergratorEvaluationRow row{};
+            row.stepCount = steps[i];
+
+            auto deviationResult{ FailureDistanceBinarySearch(mu, PhaseCheck, tPropagation, steps[i], tolerance, technique) };
+            row.failureDistance = deviationResult.maxRelativeDeviation;
+            row.evaluationCount = deviationResult.derivativeEvaluations;
+            row.minFailureDistance = deviationResult.minDeviation;
+
+            if (i > 0) // Ignore first row
+            {
+                row.failureChange = changeLambda(row.failureDistance, rows[i - 1].failureDistance);
             }
+
+            rows.push_back(row);
         }
+
         return rows;
     }
 }

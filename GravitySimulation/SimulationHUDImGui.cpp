@@ -3,6 +3,7 @@
 
 #include <imgui.h>
 #include <array>
+#include <cstdlib>
 
 gravity::SimulationHUDImGui::SimulationHUDImGui(GravitySimulationApp* app)
 	:m_App{ app }
@@ -29,8 +30,8 @@ void gravity::SimulationHUDImGui::RenderImGui()
 	// Only on the button press
 	if (ImGui::Button("Run test") && m_TestMu > 0.0 && m_TestRadius > 0.0)
 	{
-		m_DoubleRows = gravity::RunStepConvergence<double>(m_TestMu, m_TestRadius, { 16, 32, 64, 128, 256, 512, 1024 }, { 1, 10, 100 });
-		m_FloatRows = gravity::RunStepConvergence<float>(m_TestMu, m_TestRadius, { 16, 32, 64, 128, 256, 512, 1024 }, { 1, 10, 100 });
+		m_DoubleRows = gravity::RunPrecisionErrorTest<double>(m_TestMu, m_TestRadius, { 16, 32, 64, 128, 256, 512, 1024 }, { 1, 10, 100 });
+		m_FloatRows = gravity::RunPrecisionErrorTest<float>(m_TestMu, m_TestRadius, { 16, 32, 64, 128, 256, 512, 1024 }, { 1, 10, 100 });
 	}
 
 	if (!m_DoubleRows.empty() && !m_FloatRows.empty())
@@ -196,8 +197,7 @@ void gravity::SimulationHUDImGui3::RenderImGui()
 }
 
 gravity::SimulationHUDImGui4::SimulationHUDImGui4(GravitySimulationApp* app)
-	:m_App{ app },
-	m_TestMu{ physConstants::MoonMu / (physConstants::EarthMu + physConstants::MoonMu) }
+	:m_App{ app }
 {
 }
 
@@ -218,17 +218,16 @@ void gravity::SimulationHUDImGui4::RenderImGui()
 	ImGui::InputDouble("tolerance", &m_TestTolerance, 0.0, 0.0, "%.4f");
 
 	std::vector<int> steps{ 25, 50, 100, 200, 400, 800, 1600 };
-	std::vector<int> stepsE{ 1000000 };
 
 	// Only on the button press
 	if (ImGui::Button("Run test") && m_TestMu > 0.0)
 	{
-		m_StepToleranceRows = RunStepToleranceTest(m_TestMu, m_TestTProp, m_TestTolerance, gravity::integrators::Integrator::Euler, stepsE );
+		m_StepToleranceRows = RunStepToleranceTest(m_TestMu, m_TestTProp, m_TestTolerance, gravity::integrators::Integrator::Rk4, steps );
 	}
 
 	if (!m_StepToleranceRows.empty())
 	{
-		// Show if failure distance is valid (look at FailureDistanceSearch())
+		// Show if failure distance is valid (look at FailureDistanceBinarySearch())
 		// r_f < 0 -> beyond the tolerance -> we don't care
 		// r_f = 0 -> beyond rolerance even at lo(integration error) -> early out
 		auto showFailure = [](double rf, double change)
@@ -264,6 +263,90 @@ void gravity::SimulationHUDImGui4::RenderImGui()
 					ImGui::TableNextColumn();
 					showFailure(row.failureDistance[p], row.failureChange[p]);
 				}
+			}
+			ImGui::EndTable();
+		}
+	}
+
+	ImGui::End();
+}
+
+gravity::SimulationHUDImGui5::SimulationHUDImGui5(GravitySimulationApp* app)
+	:m_App{ app }
+{
+}
+
+void gravity::SimulationHUDImGui5::RenderImGui()
+{
+	if (!m_App)
+		return;
+
+	ImGui::Begin("(H2) Intergrator test: Rk4 vs Euler");
+
+	// -----------------------------------------------------------------
+	// Visualization toggles
+	// -----------------------------------------------------------------
+	ImGui::Spacing();
+	ImGui::TextUnformatted("Does the Rk4 integrator technique need less evaluations to get withing [tolerance] compared to a basic Euler technique?");
+	ImGui::Separator();
+
+	ImGui::InputDouble("tolerance", &m_TestTolerance, 0.0, 0.0, "%.4f");
+
+	std::vector<int> stepsR{ 25, 50, 100, 200, 400, 800, 1600 };
+	std::vector<int> stepsE{ 20'000, 60'000, 200'000, 300'000, 600'000, 1'000'000 };
+
+	// Only on the button press
+	if (ImGui::Button("Run test") && m_TestMu > 0.0)
+	{
+		m_IntegratorEvaluationRowsRk4 = RunIntegratorTest(m_TestMu, m_TestTProp, m_TestTolerance, integrators::Integrator::Rk4, stepsR);
+		m_IntegratorEvaluationRowsEuler = RunIntegratorTest(m_TestMu, m_TestTProp, m_TestTolerance, integrators::Integrator::Euler, stepsE);
+	}
+
+	if (!m_IntegratorEvaluationRowsEuler.empty() && !m_IntegratorEvaluationRowsRk4.empty())
+	{
+		const double referenceRk4{ m_IntegratorEvaluationRowsRk4[5].failureDistance };
+		// Show if failure distance is valid (look at FailureDistanceBinarySearch())
+		// r_f < 0 -> beyond the tolerance -> we don't care
+		// r_f = 0 -> beyond rolerance even at lo(integration error) -> early out
+		auto showIntegratorFailure = [referenceRk4](double rf, double minDev)
+			{
+				const double diffFromReferencePerc{ std::abs(referenceRk4 - rf) / referenceRk4 };
+
+				if (rf < 0.0)
+					ImGui::TextUnformatted("beyond range");
+				else if (rf == 0.0)
+					ImGui::Text("undetermined (min D = %.1e)", minDev); // Fails even at the smallest radius
+				else
+				{
+					ImGui::Text("%.5f (%.4f%%)", rf, diffFromReferencePerc * 100.0);
+				}
+			};
+
+		if (ImGui::BeginTable("integratorEvaluations", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+		{
+			ImGui::TableSetupColumn("Integrator");
+			ImGui::TableSetupColumn("N");
+			ImGui::TableSetupColumn("r_f");
+			ImGui::TableSetupColumn("Evaluations");
+			ImGui::TableHeadersRow();
+			
+			for (const auto& row : m_IntegratorEvaluationRowsRk4)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn(); ImGui::TextUnformatted("Rk4");
+				ImGui::TableNextColumn(); ImGui::Text("%d", row.stepCount);
+				ImGui::TableNextColumn(); showIntegratorFailure(row.failureDistance, row.minFailureDistance);
+				ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(row.evaluationCount));
+
+			}
+
+			for (const auto& row : m_IntegratorEvaluationRowsEuler)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn(); ImGui::TextUnformatted("Euler");
+				ImGui::TableNextColumn(); ImGui::Text("%d", row.stepCount);
+				ImGui::TableNextColumn(); showIntegratorFailure(row.failureDistance, row.minFailureDistance);
+				ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(row.evaluationCount));
 			}
 			ImGui::EndTable();
 		}
