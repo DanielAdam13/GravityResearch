@@ -115,31 +115,45 @@ namespace gravity
 	// Returns smallest r0 where deviation exceeds tolerance.
 	// !!! Valid because in double the deviation grows monotonically with r0 !!!
 	// For float this would not be valid since it changes eratically.
-	inline double FailureDistanceSearch(double mu, double phase, double tPropagation, int stepsPerLocal, double tolerance,
+	inline DeviationResult FailureDistanceBinarySearch(double mu, double phase, double tPropagation, int stepsPerLocal, double tolerance,
 		integrators::Integrator technique,
-		double lowLimit = 0.01, double highLimit = 0.6)
+		double lowLimit = 0.01, double highLimit = 0.6, double ratio = 1.1)
 	{
-		auto deviationLambda = [&](double r0) { return MaxRelativeDeviation<double>(
-			mu, { r0, phase }, tPropagation, stepsPerLocal, technique).maxRelativeDeviation; };
+		// Max Relative deviation for a radius r0
+		auto dev = [&](double r0) { return MaxRelativeDeviation<double>(mu, { r0, phase }, tPropagation, stepsPerLocal, technique); };
 
-		// Tolerance not reached before highLimit
-		if (deviationLambda(highLimit) < tolerance) // r_f beyond the tolerance -> we don't care
+		double fail{ highLimit };
+
+		// If deviation is already below the tolerance:
+		if (dev(fail).maxRelativeDeviation < tolerance)
+			return { -1.0, 0 }; // Beyond range
+
+		double pass{ -1.0 };
+		for (double r{ highLimit / ratio }; r >= lowLimit; r /= ratio)
 		{
-			return -1.0;
+			// Stop at first deviation where < tol
+			if (dev(r).maxRelativeDeviation < tolerance) 
+			{ 
+				pass = r; 
+				break;
+			}
+			fail = r;
 		}
 
-		// The deviation already exceed the tolerance at lowLimit
-		if (deviationLambda(lowLimit) > tolerance) // r_f beyond rolerance even at lowLimit(integration error) -> early out
+		if (pass < 0.0)
+			return { 0.0, 0 }; // Never passes: integration error dominates
+
+		// Bisection in log(r0) and return the midpoint
+		for (int i{ 0 }; i < 60 && fail / pass > 1.0 + 1e-6; ++i)
 		{
-			return 0.0;
+			const double mid{ std::sqrt(pass * fail) };
+
+			if (dev(mid).maxRelativeDeviation > tolerance)
+				fail = mid;
+			else
+				pass = mid;
 		}
 
-		for (int i{}; i < 30 && highLimit / lowLimit > 1.0 + 1e-10; ++i)
-		{
-			const double mid{ std::sqrt(lowLimit * highLimit) };
-			(deviationLambda(mid) > tolerance ? highLimit : lowLimit) = mid;
-		}
-
-		return std::sqrt(lowLimit * highLimit);
+		return { std::sqrt(pass * fail), dev(std::sqrt(pass * fail)).derivativeEvaluations };
 	}
 }
