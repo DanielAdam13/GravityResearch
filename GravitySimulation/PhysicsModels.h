@@ -23,13 +23,6 @@ namespace gravity
 		};
 	}
 
-	struct BodyData
-	{
-		std::string name;
-		double mu; // Gravitational constant -> GM
-		double radius; // Physical radius
-	};
-
 	// Measurements (energy, Jacobi) are always computed in double
 	template <typename T>
 	inline glm::dvec4 ToDouble(const State<T>& s) noexcept
@@ -47,6 +40,7 @@ namespace gravity
 		virtual ~BaseModel() = default;
 
 		virtual State<T> Rk4Step(const State<T>& s, T h) const = 0;
+		virtual State<T> EulerStep(const State<T>& s, T h) const = 0;
 		virtual double ConservedQuantity(const State<T>& s) const = 0;
 
 		virtual double GetMu() const noexcept = 0;
@@ -73,7 +67,7 @@ namespace gravity
 			const Vec4<T> y{ s.position, s.velocity }; // (x, y, vx, vy)
 
 			// RK4
-			const Vec4<T> newY{ helpers::Rk4<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
+			const Vec4<T> newY{ helpers::integrators::Rk4<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
 				{
 					return TwoBody::F(q);
 				}) };
@@ -81,6 +75,22 @@ namespace gravity
 			// New state
 			return { { newY.x, newY.y }, { newY.z, newY.w } };
 		}
+
+		virtual State<T> EulerStep(const State<T>& s, T h) const override
+		{
+			// Intitial state
+			const Vec4<T> y{ s.position, s.velocity }; // (x, y, vx, vy)
+
+			// Euler
+			const Vec4<T> newY{ helpers::integrators::Euler<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
+				{
+					return TwoBody::F(q);
+				}) };
+
+			// New state
+			return { { newY.x, newY.y }, { newY.z, newY.w } };
+		}
+
 		/*
 		 * The TwoBody's conserved quantity.
 		 * Returns the Energy since the momentum and energy are conserved in a two-body system.
@@ -130,7 +140,22 @@ namespace gravity
 			const Vec4<T> y{ s.position, s.velocity }; // (x, y, vx, vy)
 
 			// RK4
-			Vec4<T> newY{ helpers::Rk4<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
+			Vec4<T> newY{ helpers::integrators::Rk4<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
+				{
+					return Pcr3bp::F(q);
+				}) };
+
+			// New state
+			return { { newY.x, newY.y }, { newY.z, newY.w } };
+		}
+
+		virtual State<T> EulerStep(const State<T>& s, T h) const override // Euler
+		{
+			// Intitial state
+			const Vec4<T> y{ s.position, s.velocity }; // (x, y, vx, vy)
+
+			// Euler
+			Vec4<T> newY{ helpers::integrators::Euler<T>(y, h, [this](const Vec4<T>& q) -> Vec4<T>
 				{
 					return Pcr3bp::F(q);
 				}) };

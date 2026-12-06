@@ -10,24 +10,54 @@ namespace gravity
 	template <typename T>
 	using Vec4 = glm::vec<4, T>;
 
+	struct BodyData
+	{
+		std::string name;
+		double mu; // Gravitational constant -> GM
+		double radius; // Physical radius
+	};
+
 	namespace helpers
 	{
-		// The Rk4 formula:
-		// input y -> current state 
-		// output y' -> new state
-		template <typename T, typename Deriv>
-		Vec4<T> Rk4(const Vec4<T>& y, T h, Deriv&& f)
+		namespace integrators
 		{
-			const T half{ T(0.5) };
+			enum class Integrator
+			{
+				Euler,
+				Rk4
+			};
 
-			const Vec4<T> k1{ f(y) }; // beginning
-			const Vec4<T> k2{ f(y + (half * h) * k1) }; // midpoint, using k1
-			const Vec4<T> k3{ f(y + (half * h) * k2) }; // midpoint, using k2
-			const Vec4<T> k4{ f(y + h * k3) }; // end, suing k3
+			// The Rk4 formula:
+			// input y -> current state 
+			// output y' -> new state
+			template <typename T, typename Deriv>
+			Vec4<T> Rk4(const Vec4<T>& y, T h, Deriv&& f)
+			{
+				const T half{ T(0.5) };
 
-			const Vec4<T> newY{ y + (h / T(6)) * (k1 + T(2) * k2 + T(2) * k3 + k4) };
+				const Vec4<T> k1{ f(y) }; // beginning
+				const Vec4<T> k2{ f(y + (half * h) * k1) }; // midpoint, using k1
+				const Vec4<T> k3{ f(y + (half * h) * k2) }; // midpoint, using k2
+				const Vec4<T> k4{ f(y + h * k3) }; // end, suing k3
 
-			return newY;
+				const Vec4<T> newY{ y + (h / T(6)) * (k1 + T(2) * k2 + T(2) * k3 + k4) };
+
+				return newY;
+			}
+
+			// The Euler integrator:
+			// state0 + intervals * change = state1
+			template<typename T, typename Deriv>
+			Vec4<T> Euler(const Vec4<T>& y, T h, Deriv&& f)
+			{
+				return y + h * f(y);
+			}
+
+			// Euler uses only 1 simple evalutaions where Rk4 makes 4.
+			inline constexpr int StagesPerStep(Integrator intTechnique)
+			{
+				return intTechnique == Integrator::Euler ? 1 : 4;
+			}
 		}
 
 		// Kepler's third law: T = 2pi * sqrt(a^3 / mu)
