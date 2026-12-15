@@ -66,7 +66,7 @@ namespace gravity
 	// !!! Valid because in double the deviation grows monotonically with r0 !!!
 	// For float this would not be valid since it changes eratically.
 	inline DeviationResult FailureDistanceBinarySearch(double mu, double phase, double tPropagation, int stepsPerLocal, double tolerance,
-		integrators::Integrator technique,
+		integrators::Integrator technique, double relativeResolution = 1e-6,
 		double lowLimit = 0.02, double highLimit = 0.6, double ratio = 1.1)
 	{
 		std::uint64_t totalDerivatives{ 0 };
@@ -113,7 +113,7 @@ namespace gravity
 			return { 0.0, totalDerivatives, totalTrajectories, minDev }; // Never passes: integration error dominates
 
 		// Bisection in log(r0) and return the midpoint
-		for (int i{ 0 }; i < 60 && fail / pass > 1.0 + 1e-6; ++i)
+		for (int i{ 0 }; i < 60 && fail / pass > 1.0 + relativeResolution; ++i)
 		{
 			const double midr0{ std::sqrt(pass * fail) };
 
@@ -135,8 +135,8 @@ namespace gravity
 	}
 
 	inline DeviationResult FailureDistanceUniformSearch(double mu, double phase, double tPropagation, int stepsPerLocal, double tolerance,
-		integrators::Integrator technique,
-		double lowLimit = 0.02, double highLimit = 0.6, double relativeResolution = 1e-6)
+		integrators::Integrator technique, double relativeResolution = 1e-6,
+		double lowLimit = 0.02, double highLimit = 0.6)
 	{
 		std::uint64_t totalDerivatives{ 0 };
 		std::uint64_t totalTrajectories{ 0 };
