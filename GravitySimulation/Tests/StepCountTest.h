@@ -1,5 +1,4 @@
 #pragma once
-#include "PhysicsHelpers.h"
 #include "FailureSearch.h"
 
 #include <vector>
@@ -16,8 +15,6 @@ namespace gravity
         std::array<double, 4> failureChange{};
     };
 
-    inline constexpr std::array<double, 4> PhaseChecks{ 0.0, std::numbers::pi / 2.0, std::numbers::pi, std::numbers::pi * 1.5 };
-
     // Decide on the step count per local orbit:
     // At what point the returned Failure Distance is < [tolerance] for step count of N and 2N?
     inline std::vector<StepToleranceRow> RunStepToleranceTest(double mu, double tPropagation, double tolerance,
@@ -25,6 +22,8 @@ namespace gravity
     {
         std::vector<StepToleranceRow> rows;
         rows.reserve(steps.size());
+
+        constexpr std::array<double, 4> PhaseChecks{ 0.0, std::numbers::pi / 2.0, std::numbers::pi, std::numbers::pi * 1.5 };
 
         auto changeLambda = [](double failure2N, double failureN) -> double
             {
@@ -41,7 +40,7 @@ namespace gravity
 
             for (size_t ph{ 0 }; ph < PhaseChecks.size(); ++ph)
             {
-                row.failureDistance[ph] = FailureDistanceBinarySearch(mu, PhaseChecks[ph], tPropagation, steps[i], tolerance, technique).maxRelativeDeviation;
+                row.failureDistance[ph] = search::FailureDistanceBinarySearch(mu, PhaseChecks[ph], tPropagation, steps[i], tolerance, technique).maxRelativeDeviation;
 
                 if (i > 0) // Ignore first row
                 {

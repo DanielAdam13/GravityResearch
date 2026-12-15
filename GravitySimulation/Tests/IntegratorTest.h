@@ -1,6 +1,4 @@
 #pragma once
-
-#include "Scenario.h"
 #include "PhysicsHelpers.h"
 
 #include <vector>
@@ -19,8 +17,6 @@ namespace gravity
         std::uint64_t evaluationCount;
     };
 
-    inline constexpr double PhaseCheck{ 0.0 };
-
     // Decide on the step count per local orbit:
     // At what point the returned Failure Distance is < [tolerance] for step count of N and 2N?
     inline std::vector<IntergratorEvaluationRow> RunIntegratorTest(double mu, double tPropagation, double tolerance,
@@ -28,6 +24,8 @@ namespace gravity
     {
         std::vector<IntergratorEvaluationRow> rows;
         rows.reserve(steps.size());
+
+        constexpr double PhaseCheck{ 0.0 };
 
         auto changeLambda = [](double failure2N, double failureN) -> double
             {
@@ -42,7 +40,7 @@ namespace gravity
             IntergratorEvaluationRow row{};
             row.stepCount = steps[i];
 
-            auto deviationResult{ FailureDistanceBinarySearch(mu, PhaseCheck, tPropagation, steps[i], tolerance, technique) };
+            auto deviationResult{ search::FailureDistanceBinarySearch(mu, PhaseCheck, tPropagation, steps[i], tolerance, technique) };
             row.failureDistance = deviationResult.maxRelativeDeviation;
             row.evaluationCount = deviationResult.derivativeEvaluations;
             row.minFailureDistance = deviationResult.minDeviation;
