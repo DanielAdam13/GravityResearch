@@ -1,5 +1,6 @@
 #pragma once
 #include "Scenario.h"
+#include "FailureSearch.h"
 
 #include <string>
 #include <vector>
