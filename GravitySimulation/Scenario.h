@@ -131,14 +131,18 @@ namespace gravity
 			return { -1.0, 0, minDev }; // Beyond range
 
 		double pass{ -1.0 };
+
+		// !!
+		// Set new fail to the first r0 where it is JUST bigger than tolerance
+		// Pass is the first r0 where r0 < tolerance
 		for (double r{ highLimit / ratio }; r >= lowLimit; r /= ratio)
 		{
 			const double d{ dev(r).maxRelativeDeviation };
 			minDev = std::min(minDev, d); // Store min dev
 
-			// Stop at first deviation where < tol
+			// Stop at first deviation where r0 < tolerance
 			if (d < tolerance) 
-			{ 
+			{
 				pass = r; 
 				break;
 			}
