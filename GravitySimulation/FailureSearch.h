@@ -13,7 +13,8 @@ namespace gravity
 		enum class SearchStrategy
 		{
 			Bisection,
-			Uniform
+			UniformFromBelow, // from smaller radii upward
+			UniformFromAbove // from larger radii downard
 		};
 
 		struct DeviationResult
@@ -96,9 +97,9 @@ namespace gravity
 
 			double pass{ -1.0 };
 
-			// !!
-			// Set new fail to the first r0 where it is JUST bigger than tolerance
-			// Pass is the first r0 where r0 < tolerance
+			// !!!
+			// Scan to set correct pass and fail
+			// !!!
 			for (double r{ highLimit / ratio }; r >= lowLimit; r /= ratio)
 			{
 				const auto result{ dev(r) };
@@ -114,11 +115,14 @@ namespace gravity
 					pass = r;
 					break;
 				}
+
+				// Set new fail to the first r0 where it is JUST bigger than tolerance
 				fail = r;
 			}
 
+			// Never passes: integration error dominates
 			if (pass < 0.0)
-				return { 0.0, totalDerivatives, totalTrajectories, minDev }; // Never passes: integration error dominates
+				return { 0.0, totalDerivatives, totalTrajectories, minDev }; 
 
 			// Bisection in log(r0) and return the midpoint
 			for (int i{ 0 }; i < 60 && fail / pass > 1.0 + relativeResolution; ++i)
@@ -165,6 +169,7 @@ namespace gravity
 			totalDerivatives += highDevResult.derivativeEvaluations;
 			totalTrajectories += highDevResult.trajectoryEvaluations;
 
+			// Beyond range
 			if (lowDev > tolerance || highDev < tolerance)
 			{
 				return { -1.0, totalDerivatives, totalTrajectories, 0.0 };
@@ -198,7 +203,53 @@ namespace gravity
 				previousD = d;
 			}
 
-			return { -1.0, totalDerivatives, totalTrajectories, 0.0 };
+			// Undetermined, intergation error dominates
+			return { 0.0, totalDerivatives, totalTrajectories, 0.0 };
+		}
+
+		inline DeviationResult FailureDistanceUniformFromAboveSearch(double mu, double phase, double tPropagation, int stepsPerLocal, double tolerance,
+			integrators::Integrator technique, double relativeResolution = 1e-6,
+			double lowLimit = 0.02, double highLimit = 0.6)
+		{
+			std::uint64_t totalDerivatives{ 0 };
+			std::uint64_t totalTrajectories{ 0 };
+
+			auto dev = [&](double r0)
+				{
+					const auto result{ MaxRelativeDeviation<double>(mu, { r0, phase }, tPropagation, stepsPerLocal, technique) };
+					totalDerivatives += result.derivativeEvaluations;
+					totalTrajectories += result.trajectoryEvaluations;
+					return result.maxRelativeDeviation;
+				};
+
+			const double logStep{ std::log(1.0 + relativeResolution) };
+
+			double fail{ highLimit };
+			double minDev{ dev(fail) };
+
+			// Beyond range
+			if (minDev <= tolerance)
+				return { -1.0, totalDerivatives, totalTrajectories, minDev };
+
+			for (long long i{ 1 }; ; ++i)
+			{
+				const double r{ highLimit * std::exp(-static_cast<double>(i) * logStep) };
+				if (r < lowLimit)
+					break;
+
+				const double d{ dev(r) };
+				minDev = std::min(minDev, d);
+
+				// First pass found, searching from "above" (function)
+				if (d <= tolerance)
+					return { std::sqrt(r * fail), totalDerivatives, totalTrajectories, minDev };
+
+				// Else store fail
+				fail = r;
+			}
+
+			// Undetermined, intergation error dominates
+			return { 0.0, totalDerivatives, totalTrajectories, minDev };
 		}
 	}
 }

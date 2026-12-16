@@ -30,8 +30,10 @@ void gravity::SimulationHUDImGui::RenderImGui()
 	// Only on the button press
 	if (ImGui::Button("Run test") && m_TestMu > 0.0 && m_TestRadius > 0.0)
 	{
-		m_DoubleRows = gravity::RunPrecisionErrorTest<double>(m_TestMu, m_TestRadius, { 16, 32, 64, 128, 256, 512, 1024 }, { 1, 10, 100 });
-		m_FloatRows = gravity::RunPrecisionErrorTest<float>(m_TestMu, m_TestRadius, { 16, 32, 64, 128, 256, 512, 1024 }, { 1, 10, 100 });
+		m_DoubleRows = gravity::RunPrecisionErrorTest<double>(m_TestMu, m_TestRadius, 
+			m_StepsChecks, m_OrbitCountChecks);
+		m_FloatRows = gravity::RunPrecisionErrorTest<float>(m_TestMu, m_TestRadius, 
+			m_StepsChecks, m_OrbitCountChecks);
 	}
 
 	if (!m_DoubleRows.empty() && !m_FloatRows.empty())
@@ -164,12 +166,11 @@ void gravity::SimulationHUDImGui3::RenderImGui()
 	ImGui::InputInt("steps per local period", &m_TestStepsPerLocal, 0, 0);
 	m_TestStepsPerLocal = std::max(m_TestStepsPerLocal, 10);
 
-	std::vector<double> radii{ 0.02, 0.05, 0.06, 0.095, 0.15, 0.186, 0.364 };
-
 	// Only on the button press
 	if (ImGui::Button("Run test") && m_TestMu > 0.0)
 	{
-		m_PrecisionRows = RunPrecisionComparison(m_TestMu, m_TestPhase, m_TestTProp, m_TestStepsPerLocal, radii);
+		m_PrecisionRows = RunPrecisionComparison(m_TestMu, m_TestPhase, m_TestTProp, m_TestStepsPerLocal, 
+			m_RadiiChecks);
 	}
 
 	if (!m_PrecisionRows.empty())
@@ -216,13 +217,13 @@ void gravity::SimulationHUDImGui4::RenderImGui()
 	ImGui::Separator();
 
 	ImGui::InputDouble("tolerance", &m_TestTolerance, 0.0, 0.0, "%.4f");
-
-	std::vector<int> steps{ 25, 50, 100, 200, 400, 800, 1600 };
+	
 
 	// Only on the button press
 	if (ImGui::Button("Run test") && m_TestMu > 0.0)
 	{
-		m_StepToleranceRows = RunStepToleranceTest(m_TestMu, m_TestTProp, m_TestTolerance, gravity::integrators::Integrator::Rk4, steps );
+		m_StepToleranceRows = RunStepToleranceTest(m_TestMu, m_TestTProp, m_TestTolerance, gravity::integrators::Integrator::Rk4, 
+			m_StepsChecks );
 	}
 
 	if (!m_StepToleranceRows.empty())
@@ -292,14 +293,15 @@ void gravity::SimulationHUDImGui5::RenderImGui()
 
 	ImGui::InputDouble("tolerance", &m_TestTolerance, 0.0, 0.0, "%.4f");
 
-	std::vector<int> stepsR{ 25, 50, 100, 200, 400, 800, 1600 };
-	std::vector<int> stepsE{ 20'000, 60'000, 200'000, 300'000, 600'000, 1'000'000 };
+	
 
 	// Only on the button press
 	if (ImGui::Button("Run test") && m_TestMu > 0.0)
 	{
-		m_IntegratorEvaluationRowsRk4 = RunIntegratorTest(m_TestMu, m_TestTProp, m_TestTolerance, integrators::Integrator::Rk4, stepsR);
-		m_IntegratorEvaluationRowsEuler = RunIntegratorTest(m_TestMu, m_TestTProp, m_TestTolerance, integrators::Integrator::Euler, stepsE);
+		m_IntegratorEvaluationRowsRk4 = RunIntegratorTest(m_TestMu, m_TestTProp, m_TestTolerance, integrators::Integrator::Rk4, 
+			m_StepsR);
+		m_IntegratorEvaluationRowsEuler = RunIntegratorTest(m_TestMu, m_TestTProp, m_TestTolerance, integrators::Integrator::Euler, 
+			m_StepsE);
 	}
 
 	if (!m_IntegratorEvaluationRowsEuler.empty() && !m_IntegratorEvaluationRowsRk4.empty())
@@ -347,6 +349,88 @@ void gravity::SimulationHUDImGui5::RenderImGui()
 				ImGui::TableNextColumn(); ImGui::Text("%d", row.stepCount);
 				ImGui::TableNextColumn(); showIntegratorFailure(row.failureDistance, row.minFailureDistance);
 				ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(row.evaluationCount));
+			}
+			ImGui::EndTable();
+		}
+	}
+
+	ImGui::End();
+}
+
+gravity::SimulationHUDImGui6::SimulationHUDImGui6(GravitySimulationApp* app)
+	:m_App{ app }
+{
+}
+
+void gravity::SimulationHUDImGui6::RenderImGui()
+{
+	if (!m_App)
+		return;
+
+	ImGui::Begin("(H3) Search Startegy test: Bisection vs Uniform");
+
+	// -----------------------------------------------------------------
+	// Visualization toggles
+	// -----------------------------------------------------------------
+	ImGui::Spacing();
+	ImGui::TextUnformatted("Does the bisection search find the failure distance with fewer simulated trajectories compared to a uniform sweep?");
+	ImGui::Separator();
+
+	ImGui::InputDouble("mu", &m_TestMu, 0.0, 0.0, "%.4f");
+	ImGui::InputDouble("tolerance", &m_TestTolerance, 0.0, 0.0, "%.4f");
+	ImGui::InputInt("steps", &m_TestStepCount, 0, 0);
+
+
+	// Only on the button press
+	if (ImGui::Button("Run test") && m_TestMu > 0.0)
+	{
+		m_BisectionRows = RunSearchStrategyTest(m_TestMu, m_TestTProp, m_TestTolerance, integrators::Integrator::Rk4, m_TestStepCount,
+			search::SearchStrategy::Bisection, m_RelativeResolutionChecks);
+		m_UniformBelowRows = RunSearchStrategyTest(m_TestMu, m_TestTProp, m_TestTolerance, integrators::Integrator::Rk4, m_TestStepCount,
+			search::SearchStrategy::UniformFromBelow, m_RelativeResolutionChecks);
+		m_UniformAboveRows = RunSearchStrategyTest(m_TestMu, m_TestTProp, m_TestTolerance, integrators::Integrator::Rk4, m_TestStepCount,
+			search::SearchStrategy::UniformFromAbove, m_RelativeResolutionChecks);
+	}
+
+	if (!m_BisectionRows.empty() && !m_UniformBelowRows.empty() && !m_UniformAboveRows.empty())
+	{
+
+		if (ImGui::BeginTable("integratorEvaluations", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+		{
+			ImGui::TableSetupColumn("Search");
+			ImGui::TableSetupColumn("Resolution");
+			ImGui::TableSetupColumn("Trajectories");
+			ImGui::TableSetupColumn("Derivatives");
+			ImGui::TableHeadersRow();
+
+			for (const auto& row : m_BisectionRows)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn(); ImGui::TextUnformatted("Bisection");
+				ImGui::TableNextColumn(); ImGui::Text("%.2e", row.relativeResolution);
+				ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(row.searchTrajectories));
+				ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(row.searchDerivatives));
+
+			}
+
+			for (const auto& row : m_UniformBelowRows)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn(); ImGui::TextUnformatted("Uniform Below");
+				ImGui::TableNextColumn(); ImGui::Text("%.2e", row.relativeResolution);
+				ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(row.searchTrajectories));
+				ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(row.searchDerivatives));
+
+			}
+
+			for (const auto& row : m_UniformAboveRows)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn(); ImGui::TextUnformatted("Uniform Above");
+				ImGui::TableNextColumn(); ImGui::Text("%.2e", row.relativeResolution);
+				ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(row.searchTrajectories));
+				ImGui::TableNextColumn(); ImGui::Text("%llu", static_cast<unsigned long long>(row.searchDerivatives));
+
 			}
 			ImGui::EndTable();
 		}

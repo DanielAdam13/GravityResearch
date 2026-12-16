@@ -16,8 +16,8 @@ namespace gravity
     };
     
 
-    // Decide on the step count per local orbit:
-    // At what point the returned Failure Distance is < [tolerance] for step count of N and 2N?
+    // Decide on the search strategy - does not change any of the:
+    // equations, integrator, precision, initial phase, propagation time and steps per local period
     inline std::vector<SearchStrategyRow> RunSearchStrategyTest(double mu, double tPropagation, double tolerance, 
         integrators::Integrator technique, int stepsPerLocal,
         search::SearchStrategy strategy, const std::vector<double>& resolutions)
@@ -32,7 +32,7 @@ namespace gravity
             SearchStrategyRow row{};
             row.relativeResolution = resolution;
 
-            search::DeviationResult result;
+            search::DeviationResult result{};
 
             switch (strategy)
             {
@@ -40,8 +40,12 @@ namespace gravity
                 result = search::FailureDistanceBinarySearch(mu, PhaseCheck, tPropagation, stepsPerLocal, tolerance,
                     technique, resolution);
                 break;
-            case gravity::search::SearchStrategy::Uniform:
+            case gravity::search::SearchStrategy::UniformFromBelow:
                 result = search::FailureDistanceUniformSearch(mu, PhaseCheck, tPropagation, stepsPerLocal, tolerance,
+                    technique, resolution);
+                break;
+            case gravity::search::SearchStrategy::UniformFromAbove:
+                result = search::FailureDistanceUniformFromAboveSearch(mu, PhaseCheck, tPropagation, stepsPerLocal, tolerance,
                     technique, resolution);
                 break;
             }
