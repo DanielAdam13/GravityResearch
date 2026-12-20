@@ -40,8 +40,9 @@ void gravity::GravitySimulationApp::Load()
 	ge::Scene& scene{ ge::SceneManager::GetInstance().CreateScene("MainScene") };
 	ge::SceneManager::GetInstance().SwitchToSceneWithName("MainScene");
 
-	// -----------------------------------------------------------
-	// Game Object Creation
+	// ------------------------------------------------------------------------------------------------------------
+	// Celestial Bodies - Earth and Moon
+	// ------------------------------------------------------------------------------------------------------------
 	const BodyData earthData{ "Earth", physConstants::EarthMu, physConstants::EarthRadiusKm / physConstants::EarthMoonDistanceKm };
 	const BodyData moonData{ "Moon", physConstants::MoonMu, physConstants::MoonRadiusKm / physConstants::EarthMoonDistanceKm };
 	const double massRatio{ moonData.mu / (earthData.mu + moonData.mu) };
@@ -54,9 +55,9 @@ void gravity::GravitySimulationApp::Load()
 	imageCompE->SetAnchor({ 0.5f, 0.5f });
 	earthObject->GetComponent<ge::Transform>()->SetLocalScale(1.f, 1.f, 1.f);
 	
-	const State<double> initialEarthState{ { -massRatio, 0.0 }, { 0.0, 0.0 } };
-	earthObject->AddComponent<CelestialBodyComponent>(earthObject.get(), earthData, initialEarthState)->
-		FitSpriteToRadius(simConstants::BodyDisplayExaggeration, simConstants::MinBodyDiameterWorld);
+	const State<double> initialEarthState{ { 0.0, 0.0 }, { 0.0, 0.0 } };
+	CelestialBodyComponent* earthBodyComp{ earthObject->AddComponent<CelestialBodyComponent>(earthObject.get(), earthData, initialEarthState) };
+	earthBodyComp->FitSpriteToRadius(simConstants::BodyDisplayExaggeration, simConstants::MinBodyDiameterWorld);
 
 	scene.Add(std::move(earthObject));
 
@@ -68,10 +69,16 @@ void gravity::GravitySimulationApp::Load()
 	imageCompM->SetAnchor({ 0.5f, 0.5f });
 
 	const State<double> initialMoonState{ { (1 - massRatio), 0.0}, {0.0, 0.0} };
-	moonObject->AddComponent<CelestialBodyComponent>(moonObject.get(), moonData, initialMoonState)->
-		FitSpriteToRadius(simConstants::BodyDisplayExaggeration, simConstants::MinBodyDiameterWorld);
+	CelestialBodyComponent* moonBodyComp{ moonObject->AddComponent<CelestialBodyComponent>(moonObject.get(), moonData, initialMoonState) }; 
+	moonBodyComp->FitSpriteToRadius(simConstants::BodyDisplayExaggeration, simConstants::MinBodyDiameterWorld);
 
 	scene.Add(std::move(moonObject));
+	// ------------------------------------------------------------------------------------------------------------
+
+	// ------------------------------------------------------------------------------------------------------------
+	// Satellites - Orbiting bodies
+	// ------------------------------------------------------------------------------------------------------------
+	const BodyData satelliteData{ "Satellite", 0.0, 0.0 }; // 0 grav paremeter since it is negligible, radius = 0 -> a point
 
 	// Pcr3bp Satellite
 	ge::Texture2D* satelliteTexture{ ge::ResourceManager::GetInstance().LoadTexture("satellite.png") };
@@ -82,10 +89,9 @@ void gravity::GravitySimulationApp::Load()
 	satellitePcr3bpObject->GetComponent<ge::Transform>()->SetLocalScale(0.1f, 0.1f, 0.1f);
 	satellitePcr3bpObject->AddComponent<TrailComponent>(satellitePcr3bpObject.get(), 5000, 0.02, SDL_Color{ 200, 255, 255, 255 });
 
-	//const State<double> initialSatState{ { 1.15568, 0 }, { 0.0, 0.0 } };
-	const BodyData satelliteData{ "Satellite", 0.0, 0.0 }; // 0 grav paremeter since it is negligible, radius = 0 -> a point
+	const State<double> initialPcr3bpState{ Pcr3bpStart(simConstants::StartingScenario, massRatio) }; // Rotating frame
 	auto* bodyCompSPcr3bp{ satellitePcr3bpObject->AddComponent<CelestialBodyComponent>(satellitePcr3bpObject.get(), satelliteData, 
-		State<double>{{ 1.15568, 0 }, { 0.0, 0.0 }}) };
+		RotatingToEathCentered(initialPcr3bpState, massRatio, 0.0)) };
 	bodyCompSPcr3bp->FitSpriteToRadius(simConstants::BodyDisplayExaggeration, simConstants::MinBodyDiameterWorld);
 
 	ge::Font* fontSat{ ge::ResourceManager::GetInstance().LoadFont("YourFont.otf", 15) };
@@ -106,8 +112,9 @@ void gravity::GravitySimulationApp::Load()
 	satelliteTwoBodyObject->GetComponent<ge::Transform>()->SetLocalScale(0.1f, 0.1f, 0.1f);
 	satelliteTwoBodyObject->AddComponent<TrailComponent>(satelliteTwoBodyObject.get(), 5000, 0.02, SDL_Color{ 255, 127, 0, 255 });
 
+	const State<double> initialTwoBodyState{ TwoBodyStart(simConstants::StartingScenario, massRatio) }; // Earth-centred frame
 	auto* bodyCompSTwoBody{ satelliteTwoBodyObject->AddComponent<CelestialBodyComponent>(satelliteTwoBodyObject.get(), satelliteData, 
-		State<double>{{ 0.3, 0 }, { 0.0, 0.2 }}) };
+		initialTwoBodyState) };
 	bodyCompSTwoBody->FitSpriteToRadius(simConstants::BodyDisplayExaggeration, simConstants::MinBodyDiameterWorld);
 
 	auto twoBodySatelliteTextGO{ std::make_unique<ge::GameObject>("TwoBodySatTextGO") };
@@ -118,33 +125,27 @@ void gravity::GravitySimulationApp::Load()
 
 	scene.Add(std::move(satelliteTwoBodyObject));
 	scene.Add(std::move(twoBodySatelliteTextGO));
+	// ------------------------------------------------------------------------------------------------------------
 
+	// ------------------------------------------------------------------------------------------------------------
 	// Simulation GO
+	// ------------------------------------------------------------------------------------------------------------
+	const double hPcr3bp{ helpers::OrbitPeriod(simConstants::StartingScenario.r0, 1.0 - massRatio) / 
+		simConstants::StepsPerPrimaryPeriod }; // Primary Period / SimulationSteps
+
 	auto simultionObject{ std::make_unique<ge::GameObject>("SimulationGO") };
-
-	/*const double T{ helpers::OrbitPeriod(
-		helpers::SemiMajorAxis({initialSatState.position, initialSatState.velocity}, earthData.mu), earthData.mu) };
-	const double htWO{ T / simConstants::SimulationSteps };
-	auto* simComp{ simultionObject->AddComponent<SimulationComponent>(simultionObject.get(),
-		std::make_unique<TwoBody<double>>(massRatio), bodyCompSPcr3bp,
-		htWO) };*/
-
-	constexpr double hPcr3bp{ 2 * std::numbers::pi_v<double> / simConstants::StepsPerPrimaryPeriod };
 	auto* simComp{ simultionObject->AddComponent<SimulationComponent>(simultionObject.get(), massRatio, 
+		simConstants::StartingScenario,
+		earthBodyComp, moonBodyComp,
 		bodyCompSPcr3bp, bodyCompSTwoBody,
-		hPcr3bp) };
+		simConstants::StepsPerPrimaryPeriod, hPcr3bp) };
 
 	scene.Add(std::move(simultionObject));
-
-	ge::Font* font{ ge::ResourceManager::GetInstance().LoadFont("YourFont.otf", 24) };
-	// Conserved Quantity Text GO
-	auto consQuantTextObject{ std::make_unique<ge::GameObject>("ConservedQuantityGO") };
-	consQuantTextObject->SetIgnoreCamera(true);
-	consQuantTextObject->AddComponent<ge::TextComponent>(consQuantTextObject.get(), 
-		std::to_string(simComp->GetModelConservedQuantity()), font);
-	scene.Add(std::move(consQuantTextObject));
-	// -----------------------------------------------------------
+	// ------------------------------------------------------------------------------------------------------------
 	
+	//ge::Font* font{ ge::ResourceManager::GetInstance().LoadFont("YourFont.otf", 24) };
+	// Conserved Quantity Text GO
+	simComp;
 
 	// 3. Default Camera Setup
 	SetupDefaultCamera(scene);

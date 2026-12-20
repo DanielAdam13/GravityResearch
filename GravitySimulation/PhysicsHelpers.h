@@ -22,6 +22,14 @@ namespace gravity
 	{
 		Vec2<T> position;
 		Vec2<T> velocity;
+
+		State<T> operator+(const State<T>& other) const
+		{
+			return {
+				position + other.position,
+				velocity + other.velocity
+			};
+		}
 	};
 
 	template <typename To, typename From>

@@ -2,10 +2,12 @@
 #include "Components/Component.h"
 #include "PhysicsModels.h"
 #include "PhysicsHelpers.h"
+#include "Scenario.h"
+#include "DisplayFrames.h" // Rendering, depending on View Frame type
 
 #include <cstdint>
 #include <memory>
-
+#include <cstdint>
 
 namespace ge
 {
@@ -28,48 +30,63 @@ namespace gravity
 		static constexpr ge::ComponentTypeID StaticTypeID{ 0 };
 
 		SimulationComponent(ge::GameObject* owner, double massRatio, 
+			const Scenario& scenario,
+			CelestialBodyComponent* earth, CelestialBodyComponent* moon,
 			CelestialBodyComponent* pcr3bpOrbiter, CelestialBodyComponent* twoBodyOrbiter,
-			double timeIntervalH = 0.0001);
+			uint64_t simulationSteps = 800, double timeIntervalH = 0.0001);
 
 		virtual void UpdateComponent(float) override {}
 		// Physics-based time intervals
 		virtual void FixedUpdateComponent(float engineDT) override;
 		virtual void RenderComponent() const override {}
 
-		void ResetModel(std::unique_ptr<BaseModel<double>> model);
 		void Reset();
 
 		const State<double>& GetPcr3bpState() const { return m_Pcr3bpState; }
 		const State<double>& GetTwoBodyState() const { return m_TwoBodyState; }
 
-		/*double GetSimulationTime() const;
+		double GetSimulationTime() const { return m_SimulationTime; }
+
 		double GetJacobiConstant() const;
 		double GetJacobiDrift() const;
-		void SetTimeScale(double scale);*/
-
-		double GetModelConservedQuantity() const;
-		double GetModelCachedMu() const;
+		double GetEnergy() const;
+		double GetEnergyDrift() const;
+		//void SetTimeScale(double scale);
+		double GetMu() const { return m_Mu; }
 
 	private:
-		std::unique_ptr<BaseModel<double>> m_Pcr3bpModel;
-		std::unique_ptr<BaseModel<double>> m_TwoBodyModel;
+		void UpdateCelestialBodyStates();
+
+		// Simulation Setup Data variables
+		// ----------------------------------
+		displayFrames::ViewFrame m_Frame{ displayFrames::ViewFrame::Rotating };
+		Scenario m_Scenario;
+
+		Pcr3bp<double> m_Pcr3bpModel;
+		TwoBody<double> m_TwoBodyModel;
 
 		State<double> m_Pcr3bpState;
 		State<double> m_TwoBodyState;
 
-		double m_CachedMu;
+		double m_JacobiConstant0;
+		double m_TwoBodyEnergy0;
 
-		//CelestialBodyComponent* m_Central;
+		double m_Mu;
+		// ----------------------------------
+
+		CelestialBodyComponent* m_Earth;
+		CelestialBodyComponent* m_Moon;
 		CelestialBodyComponent* m_Pcr3bpOrbiter;
 		CelestialBodyComponent* m_TwoBodyOrbiter;
 
 		// Accumulation variables
 		// ----------------------------------
+		const uint64_t m_MaxSubstepsCap{ 800 };
 		const double m_H; // Constant time interval
-		static constexpr uint64_t m_MaxSubsteps{ 1000 };
 		const double m_TimeScale; // Smoother frames for visual simulation - How many steps per real second?, only UpdateComponent's position setting
 		double m_Accumulator{ 0.0 };
 		uint64_t m_StepCount{ 0 };
+		double m_SimulationTime{ 0.0 };
 		// ----------------------------------
 	};
 }

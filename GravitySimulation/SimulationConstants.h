@@ -1,12 +1,16 @@
 #pragma once
+#include "Scenario.h"
+#include <numbers>
 
 namespace gravity
 {
 	namespace simConstants
 	{
 		static constexpr double WorldPerSimUnit{ 200.0 };  // 1 normalized distance = 200 world units at zoom 1
-		static constexpr int SimulationSteps{ 1024 };
-		static constexpr int StepsPerPrimaryPeriod{ 1000 };
+		static constexpr double PrimaryPeriodT{ 2 * std::numbers::pi_v<double> };
+		static constexpr int StepsPerPrimaryPeriod{ 800 }; // !!!
+
+		static constexpr Scenario StartingScenario{ 0.4, 0.0 }; // r0, phase
 
 		inline constexpr double BodyDisplayExaggeration{ 10.0 };
 		inline constexpr float  MinBodyDiameterWorld{ 8.f }; // Keeps tiny things visible
