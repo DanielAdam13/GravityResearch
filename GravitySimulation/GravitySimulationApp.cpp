@@ -11,6 +11,7 @@
 #include "Components/SimulationComponent.h"
 #include "Components/CelestialBodyComponent.h"
 #include "Components/TrailComponent.h"
+#include "Components/HUDUpdatingTextComponent.h"
 
 #include "Font.h"
 #include "Texture2D.h"
@@ -31,6 +32,8 @@
 #include <utility>
 #include <numbers>
 #include <string>
+#include <sstream>
+#include <ios>
 
 void gravity::GravitySimulationApp::Load()
 {
@@ -143,9 +146,7 @@ void gravity::GravitySimulationApp::Load()
 	scene.Add(std::move(simultionObject));
 	// ------------------------------------------------------------------------------------------------------------
 	
-	//ge::Font* font{ ge::ResourceManager::GetInstance().LoadFont("YourFont.otf", 24) };
-	// Conserved Quantity Text GO
-	simComp;
+	CreateHUDObjects(scene, simComp);
 
 	// 3. Default Camera Setup
 	SetupDefaultCamera(scene);
@@ -178,6 +179,62 @@ void gravity::GravitySimulationApp::BindInputCommands()
 	input.BindKeyboardCommand(SDL_SCANCODE_F1,
 		ge::InputManager::InputTrigger::Up,
 		std::make_unique<ge::ChangeWindowSizeCommand>(1200, 1200));
+}
+
+void gravity::GravitySimulationApp::CreateHUDObjects(ge::Scene& sc, SimulationComponent* simComp)
+{
+	ge::Font* font{ ge::ResourceManager::GetInstance().LoadFont("YourFont.otf", 24) };
+
+	constexpr glm::vec3 offset{ 0.f, 50.f, 0.f };
+
+	auto jacobiConstantGO{ std::make_unique<ge::GameObject>("Jacobi0GO") };
+	jacobiConstantGO->AddComponent<ge::TextComponent>(jacobiConstantGO.get(), "", font);
+	jacobiConstantGO->AddComponent<HUDUpdatingComponent>(jacobiConstantGO.get(), 
+		[simComp]() -> std::string {
+			std::ostringstream ss;
+			ss << std::fixed << std::setprecision(6) << simComp->GetJacobiConstant();
+			return ss.str(); },
+		"Jacobi0: ", "");
+	jacobiConstantGO->SetIgnoreCamera(true);
+	
+	auto jacobiDriftGO{ std::make_unique<ge::GameObject>("JacobiDriftGOGO") };
+	jacobiDriftGO->GetComponent<ge::Transform>()->SetLocalPosition(jacobiConstantGO->GetComponent<ge::Transform>()->GetLocalPosition() + offset);
+	jacobiDriftGO->AddComponent<ge::TextComponent>(jacobiDriftGO.get(), "", font);
+	jacobiDriftGO->AddComponent<HUDUpdatingComponent>(jacobiDriftGO.get(), 
+		[simComp]() -> std::string {
+			std::ostringstream ss;
+			ss << std::scientific << std::setprecision(2) << simComp->GetJacobiDrift();
+			return ss.str(); },
+		"Jacobi Drift: ", "");
+	jacobiDriftGO->SetIgnoreCamera(true);
+
+	auto energyConstantGO{ std::make_unique<ge::GameObject>("Energy0GO") };
+	energyConstantGO->GetComponent<ge::Transform>()->SetLocalPosition(jacobiDriftGO->GetComponent<ge::Transform>()->GetLocalPosition() + 
+		offset * glm::vec3{ 0, 2, 0 });
+	energyConstantGO->AddComponent<ge::TextComponent>(energyConstantGO.get(), "", font);
+	energyConstantGO->AddComponent<HUDUpdatingComponent>(energyConstantGO.get(), 
+		[simComp]() -> std::string {
+			std::ostringstream ss;
+			ss << std::fixed << std::setprecision(6) << simComp->GetEnergy();
+			return ss.str(); },
+		"Energy0: ", "");
+	energyConstantGO->SetIgnoreCamera(true);
+
+	auto energyDriftGO{ std::make_unique<ge::GameObject>("EnergyDriftGO") };
+	energyDriftGO->GetComponent<ge::Transform>()->SetLocalPosition(energyConstantGO->GetComponent<ge::Transform>()->GetLocalPosition() + offset);
+	energyDriftGO->AddComponent<ge::TextComponent>(energyDriftGO.get(), "", font);
+	energyDriftGO->AddComponent<HUDUpdatingComponent>(energyDriftGO.get(), 
+		[simComp]() -> std::string {
+			std::ostringstream ss;
+			ss << std::scientific << std::setprecision(2) << simComp->GetEnergyDrift();
+			return ss.str(); },
+		"Energy Drift: ", "");
+	energyDriftGO->SetIgnoreCamera(true);
+	
+	sc.Add(std::move(jacobiConstantGO));
+	sc.Add(std::move(jacobiDriftGO));
+	sc.Add(std::move(energyConstantGO));
+	sc.Add(std::move(energyDriftGO));
 }
 
 void gravity::GravitySimulationApp::SetupDefaultCamera(ge::Scene& scene)

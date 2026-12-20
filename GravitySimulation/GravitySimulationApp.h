@@ -11,6 +11,8 @@ namespace ge
 
 namespace gravity
 {
+    class SimulationComponent;
+
     class GravitySimulationApp final : public ge::IGameApplication
     {
     public:
@@ -28,6 +30,8 @@ namespace gravity
 
     private:
         void BindInputCommands();
+
+        void CreateHUDObjects(ge::Scene& sc,SimulationComponent* simComp);
 
         std::unique_ptr<ge::Camera> m_DefaultCamera; // Owned
         void SetupDefaultCamera(ge::Scene& scene);

@@ -1,5 +1,7 @@
 #pragma once
 #include "Scenario.h"
+#include "DisplayFrames.h"
+
 #include <numbers>
 
 namespace gravity
@@ -11,6 +13,7 @@ namespace gravity
 		static constexpr int StepsPerPrimaryPeriod{ 800 }; // !!!
 
 		static constexpr Scenario StartingScenario{ 0.4, 0.0 }; // r0, phase
+		static constexpr displayFrames::ViewFrame CoordinateViewFrame{ displayFrames::ViewFrame::Barycentric };
 
 		inline constexpr double BodyDisplayExaggeration{ 10.0 };
 		inline constexpr float  MinBodyDiameterWorld{ 8.f }; // Keeps tiny things visible

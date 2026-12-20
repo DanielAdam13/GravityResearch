@@ -4,9 +4,8 @@
 #include "PhysicsHelpers.h"
 #include "Scenario.h"
 #include "DisplayFrames.h" // Rendering, depending on View Frame type
+#include "SimulationConstants.h"
 
-#include <cstdint>
-#include <memory>
 #include <cstdint>
 
 namespace ge
@@ -59,7 +58,7 @@ namespace gravity
 
 		// Simulation Setup Data variables
 		// ----------------------------------
-		displayFrames::ViewFrame m_Frame{ displayFrames::ViewFrame::Rotating };
+		displayFrames::ViewFrame m_Frame{ simConstants::CoordinateViewFrame };
 		Scenario m_Scenario;
 
 		Pcr3bp<double> m_Pcr3bpModel;
