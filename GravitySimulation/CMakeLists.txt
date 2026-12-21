@@ -17,7 +17,8 @@ add_executable(GravitySimulation WIN32
     "Tests/CheckpointTest.h" "Tests/PrecisionComparisonTest.h" "Tests/StepCountTest.h" "Tests/IntegratorTest.h"  "Tests/SearchStrategyTest.h" 
     "DisplayFrames.h" 
     "Components/HUDUpdatingTextComponent.h" "Components/HUDUpdatingTextComponent.cpp"
-    "Components/StarfieldComponent.h" "Components/StarfieldComponent.cpp")
+    "Components/StarfieldComponent.h" "Components/StarfieldComponent.cpp" 
+    "Components/LagrangePointsComponent.h" "Components/LagrangePointsComponent.cpp")
 
 target_include_directories(GravitySimulation PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}

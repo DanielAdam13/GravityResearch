@@ -13,6 +13,7 @@
 #include "Components/TrailComponent.h"
 #include "Components/HUDUpdatingTextComponent.h"
 #include "Components/StarfieldComponent.h"
+#include "Components/LagrangePointsComponent.h"
 
 #include "Font.h"
 #include "Texture2D.h"
@@ -89,6 +90,18 @@ void gravity::GravitySimulationApp::Load()
 	moonBodyComp->FitSpriteToRadius(simConstants::BodyDisplayExaggeration, simConstants::MinBodyDiameterWorld);
 
 	scene.Add(std::move(moonObject));
+	// ------------------------------------------------------------------------------------------------------------
+
+	// ------------------------------------------------------------------------------------------------------------
+	// Lagrange Points - Earth/Moon
+	// ------------------------------------------------------------------------------------------------------------
+	auto lagrangePointsObject{ std::make_unique<ge::GameObject>("LagrangePointsGO") };
+
+	lagrangePointsObject->AddComponent<LagrangePointsComponent>(
+		lagrangePointsObject.get(),
+		massRatio,earthBodyComp, moonBodyComp);
+
+	scene.Add(std::move(lagrangePointsObject));
 	// ------------------------------------------------------------------------------------------------------------
 
 	// ------------------------------------------------------------------------------------------------------------

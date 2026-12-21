@@ -146,5 +146,51 @@ namespace gravity
 
 			return n;
 		}
+
+		inline glm::dvec2 LagrangePoint(int i, double mu) // index from 1...5
+		{
+			if (i == 4)
+				return { 0.5 - mu, std::sqrt(3.0) / 2.0 };
+			if (i == 5)
+				return { 0.5 - mu, -std::sqrt(3.0) / 2.0 };
+
+			auto ax = [mu](double x)
+				{
+					const double d1{ x + mu };
+					const double d2{ x - 1.0 + mu };
+					return x - (1.0 - mu) * d1 / std::abs(d1 * d1 * d1) - mu * d2 / std::abs(d2 * d2 * d2);
+				};
+
+			constexpr double e{ 1e-9 };
+			double lo{};
+			double hi{};
+
+			if(i == 1) // Between the bodies
+			{ 
+				lo = -mu + e;
+				hi = 1.0 - mu - e;
+			}
+			if (i == 2) // Beyond the Moon
+			{
+				lo = 1.0 - mu + e;
+				hi = 2.0;
+			}
+			if (i == 3) // Beyond the Earth
+			{
+				lo = -2.0;
+				hi = -mu - e; 
+			}
+
+			for (int k{ 0 }; k < 200; ++k)
+			{
+				const double mid{ 0.5 * (lo + hi) };
+				if (ax(lo) * ax(hi) <= 0.0)
+					hi = mid;
+				else
+					lo = mid;
+			}
+
+			return { 0.5 * (lo + hi),0.0 };
+		}
 	}
 }
