@@ -58,11 +58,11 @@ namespace gravity
 		void SetTimeScale(double scale) { m_TimeScale = scale; }
 
 		Scenario GetScenario() const { return m_Scenario; }
-		uint64_t GetStepsPerLocal() const { return m_StepCount; }
+		uint64_t GetStepsPerLocal() const { return m_MaxSubstepsCap; }
 		void SetScenario(const Scenario& sc, int stepsPerLocal);
 
 		displayFrames::ViewFrame GetViewFrame() const { return m_Frame; }
-		void SetViewFrame(displayFrames::ViewFrame frame) { m_Frame = frame; }
+		void SetViewFrame(displayFrames::ViewFrame frame);
 
 	private:
 		void UpdateCelestialBodyStates();

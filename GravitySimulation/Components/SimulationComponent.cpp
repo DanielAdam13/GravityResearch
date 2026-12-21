@@ -115,6 +115,13 @@ void gravity::SimulationComponent::SetScenario(const Scenario& sc, int stepsPerL
 	Reset();
 }
 
+void gravity::SimulationComponent::SetViewFrame(displayFrames::ViewFrame frame)
+{
+	m_Frame = frame;
+
+	Reset();
+}
+
 void gravity::SimulationComponent::UpdateCelestialBodyStates()
 {
 	// Calculates the CelestialBodies' positions depending on the ViewFrame
