@@ -12,7 +12,7 @@ namespace gravity
 		static constexpr double PrimaryPeriodT{ 2 * std::numbers::pi_v<double> };
 		static constexpr int StepsPerPrimaryPeriod{ 800 }; // !!!
 
-		static constexpr Scenario StartingScenario{ 0.3, 0.0 }; // r0, phase
+		static constexpr Scenario StartingScenario{ 0.7, 0.0 }; // r0, phase
 		static constexpr displayFrames::ViewFrame CoordinateViewFrame{ displayFrames::ViewFrame::EarthInertial };
 
 		inline constexpr double BodyDisplayExaggeration{ 10.0 };

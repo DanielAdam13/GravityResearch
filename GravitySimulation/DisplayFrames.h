@@ -10,11 +10,11 @@ namespace gravity
 {
 	namespace displayFrames
 	{
-		enum class ViewFrame
+		enum class ViewFrame : int
 		{
-			Rotating,
-			Barycentric,
-			EarthInertial // Earth in center, every other Celestial Body moves relative to it
+			Rotating = 0,
+			Barycentric = 1,
+			EarthInertial = 2 // Earth in center, every other Celestial Body moves relative to it
 		};
 
 		inline glm::dvec2 Rotate(const glm::dvec2& v, double time)

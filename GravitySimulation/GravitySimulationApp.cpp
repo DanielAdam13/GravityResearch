@@ -23,6 +23,7 @@
 #include "Commands/ChangeWindowSizeCommand.h"
 
 #include "PhysicsModels.h"
+#include "TestHUDImGui.h"
 #include "SimulationHUDImGui.h"
 #include "PhysicsHelpers.h"
 #include "SimulationConstants.h"
@@ -150,12 +151,14 @@ void gravity::GravitySimulationApp::Load()
 	SetupDefaultCamera(scene);
 
 	// 4. ImGui control panel.
-	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui>(this));
-	//scene.AddImGuiScene(std::make_unique<SimulationHUDImGui2>(this));
-	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui3>(this));
-	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui4>(this));
-	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui5>(this));
-	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui6>(this));
+	scene.AddImGuiScene(std::make_unique<SimulationHUDImGui>(this, simComp));
+
+	scene.AddImGuiScene(std::make_unique<TestHUDImGui>(this));
+	//scene.AddImGuiScene(std::make_unique<TestHUDImGui2>(this));
+	scene.AddImGuiScene(std::make_unique<TestHUDImGui3>(this));
+	scene.AddImGuiScene(std::make_unique<TestHUDImGui4>(this));
+	scene.AddImGuiScene(std::make_unique<TestHUDImGui5>(this));
+	scene.AddImGuiScene(std::make_unique<TestHUDImGui6>(this));
 
 	// 5. Bind commands
 	BindInputCommands();
@@ -233,6 +236,44 @@ void gravity::GravitySimulationApp::CreateHUDObjects(ge::Scene& sc, SimulationCo
 	sc.Add(std::move(jacobiDriftGO));
 	sc.Add(std::move(energyConstantGO));
 	sc.Add(std::move(energyDriftGO));
+
+	auto simTimeGO{ std::make_unique<ge::GameObject>("SimTimeGO") };
+	simTimeGO->GetComponent<ge::Transform>()->SetLocalPosition(0.f, 400.f, 0.f);
+	simTimeGO->AddComponent<ge::TextComponent>(simTimeGO.get(), "", font);
+	simTimeGO->AddComponent<HUDUpdatingComponent>(simTimeGO.get(),
+		[simComp]() -> std::string {
+			std::ostringstream ss;
+			ss << std::fixed << simComp->GetSimulationTime();
+			return ss.str(); },
+		"Sim Time: ", "");
+	simTimeGO->SetIgnoreCamera(true);
+
+	sc.Add(std::move(simTimeGO));
+
+	auto deviationGO{ std::make_unique<ge::GameObject>("DeviationGO") };
+	deviationGO->GetComponent<ge::Transform>()->SetLocalPosition(400.f, 0.f, 0.f);
+	deviationGO->AddComponent<ge::TextComponent>(deviationGO.get(), "", font);
+	deviationGO->AddComponent<HUDUpdatingComponent>(deviationGO.get(),
+		[simComp]() -> std::string {
+			std::ostringstream ss;
+			ss << std::scientific << std::setprecision(2) << simComp->GetCurrentDeviation();
+			return ss.str(); },
+		"Deviation: ", "");
+	deviationGO->SetIgnoreCamera(true);
+
+	auto maxDeviationGO{ std::make_unique<ge::GameObject>("MaxDeviationGO") };
+	maxDeviationGO->GetComponent<ge::Transform>()->SetLocalPosition(deviationGO->GetComponent<ge::Transform>()->GetLocalPosition() + offset);
+	maxDeviationGO->AddComponent<ge::TextComponent>(maxDeviationGO.get(), "", font);
+	maxDeviationGO->AddComponent<HUDUpdatingComponent>(maxDeviationGO.get(),
+		[simComp]() -> std::string {
+			std::ostringstream ss;
+			ss << std::scientific << std::setprecision(2) << simComp->GetMaxDeviation();
+			return ss.str(); },
+		"Max Deviation: ", "");
+	maxDeviationGO->SetIgnoreCamera(true);
+
+	sc.Add(std::move(deviationGO));
+	sc.Add(std::move(maxDeviationGO));
 }
 
 void gravity::GravitySimulationApp::SetupDefaultCamera(ge::Scene& scene)

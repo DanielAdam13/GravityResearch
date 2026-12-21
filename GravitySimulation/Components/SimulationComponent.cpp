@@ -3,7 +3,6 @@
 
 #include "Components/CelestialBodyComponent.h"
 
-#include <memory>
 #include <cmath>
 
 gravity::SimulationComponent::SimulationComponent(ge::GameObject* owner, double massRatio,
@@ -45,6 +44,13 @@ void gravity::SimulationComponent::FixedUpdateComponent(float engineDT)
 		m_SimulationTime = m_StepCount * m_H;
 		m_Accumulator -= m_H;
 		++steps;
+
+		// Deviation calculation
+		// ------------
+		const auto pcrSatelliteEarthInertial{ RotatingToEathCentered(m_Pcr3bpState, m_Mu, GetSimulationTime()) };
+		m_CurrentDeviation = glm::length(pcrSatelliteEarthInertial.position - m_TwoBodyState.position) / m_Scenario.r0;
+		m_MaxDeviation = std::max(m_MaxDeviation, m_CurrentDeviation);
+		// ------------
 	}
 	
 	// Reached limit
@@ -60,12 +66,13 @@ void gravity::SimulationComponent::Reset()
 {
 	m_Accumulator = 0.0;
 	m_StepCount = 0;
-	m_SimulationTime = 0.0;
+	m_SimulationTime = 0.0; 
+	m_CurrentDeviation = m_MaxDeviation = 0.0;
 
 	// Rotating frame
-	m_Pcr3bpState = m_Pcr3bpModel.Rk4Step(m_Pcr3bpOrbiter->GetCurrentState(), m_H);
+	m_Pcr3bpState = Pcr3bpStart(m_Scenario, m_Mu);
 	// Earth-centred frame
-	m_TwoBodyState = m_TwoBodyModel.Rk4Step(m_TwoBodyOrbiter->GetCurrentState(), m_H);
+	m_TwoBodyState = TwoBodyStart(m_Scenario, m_Mu);
 
 	m_JacobiConstant0 = m_Pcr3bpModel.ConservedQuantity(m_Pcr3bpState);
 	m_TwoBodyEnergy0 = m_TwoBodyModel.ConservedQuantity(m_TwoBodyState);
@@ -97,6 +104,15 @@ double gravity::SimulationComponent::GetEnergyDrift() const
 {
 	double currentEnergy{ m_TwoBodyModel.ConservedQuantity(m_TwoBodyState) };
 	return std::abs(currentEnergy - m_TwoBodyEnergy0) / std::abs(m_TwoBodyEnergy0);
+}
+
+void gravity::SimulationComponent::SetScenario(const Scenario& sc, int stepsPerLocal)
+{
+	m_Scenario = sc;
+	m_H = helpers::OrbitPeriod(sc.r0, 1.0 - m_Mu) / stepsPerLocal;
+	m_MaxSubstepsCap = stepsPerLocal;
+
+	Reset();
 }
 
 void gravity::SimulationComponent::UpdateCelestialBodyStates()

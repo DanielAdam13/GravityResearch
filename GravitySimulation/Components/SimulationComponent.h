@@ -50,8 +50,19 @@ namespace gravity
 		double GetJacobiDrift() const;
 		double GetEnergy() const;
 		double GetEnergyDrift() const;
-		//void SetTimeScale(double scale);
+		double GetCurrentDeviation() const { return m_CurrentDeviation; }
+		double GetMaxDeviation() const { return m_MaxDeviation; }
 		double GetMu() const { return m_Mu; }
+
+		double GetTimeScale() const { return m_TimeScale; }
+		void SetTimeScale(double scale) { m_TimeScale = scale; }
+
+		Scenario GetScenario() const { return m_Scenario; }
+		uint64_t GetStepsPerLocal() const { return m_StepCount; }
+		void SetScenario(const Scenario& sc, int stepsPerLocal);
+
+		displayFrames::ViewFrame GetViewFrame() const { return m_Frame; }
+		void SetViewFrame(displayFrames::ViewFrame frame) { m_Frame = frame; }
 
 	private:
 		void UpdateCelestialBodyStates();
@@ -69,8 +80,10 @@ namespace gravity
 
 		double m_JacobiConstant0;
 		double m_TwoBodyEnergy0;
+		double m_CurrentDeviation;
+		double m_MaxDeviation;
 
-		double m_Mu;
+		const double m_Mu;
 		// ----------------------------------
 
 		CelestialBodyComponent* m_Earth;
@@ -80,9 +93,9 @@ namespace gravity
 
 		// Accumulation variables
 		// ----------------------------------
-		const uint64_t m_MaxSubstepsCap{ 800 };
-		const double m_H; // Constant time interval, Primary Period / SimulationSteps
-		const double m_TimeScale; // Smoother frames for visual simulation - How many steps per real second?, only UpdateComponent's position setting
+		uint64_t m_MaxSubstepsCap;
+		double m_H; // Constant time interval, Primary Period / SimulationSteps
+		double m_TimeScale; // Smoother frames for visual simulation - How many steps per real second?, only UpdateComponent's position setting
 		double m_Accumulator{ 0.0 };
 		uint64_t m_StepCount{ 0 };
 		double m_SimulationTime{ 0.0 };
