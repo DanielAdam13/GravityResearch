@@ -10,7 +10,7 @@ gravity::SimulationComponent::SimulationComponent(ge::GameObject* owner, double 
 	const Scenario& scenario,
 	CelestialBodyComponent* earth, CelestialBodyComponent* moon,
 	CelestialBodyComponent* pcr3bpOrbiter, CelestialBodyComponent* twoBodyOrbiter,
-	uint64_t simulationSteps, double timeIntervalH)
+	uint64_t simulationSteps)
 	:ge::Component::Component(owner),
 	m_Scenario{ scenario },
 	m_Pcr3bpModel{ Pcr3bp<double>(massRatio) },
@@ -21,8 +21,8 @@ gravity::SimulationComponent::SimulationComponent(ge::GameObject* owner, double 
 	m_Pcr3bpOrbiter{ pcr3bpOrbiter },
 	m_TwoBodyOrbiter{ twoBodyOrbiter },
 	m_MaxSubstepsCap{ simulationSteps },
-	m_H{ timeIntervalH },
-	m_TimeScale{ m_H * 60 }
+	m_H{ helpers::OrbitPeriod(simConstants::StartingScenario.r0, 1.0 - massRatio) / simConstants::StepsPerPrimaryPeriod }, // Primary Period / SimulationSteps
+	m_TimeScale{ 0.5 }
 {
 	Reset();
 }

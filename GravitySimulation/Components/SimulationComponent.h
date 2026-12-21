@@ -32,7 +32,7 @@ namespace gravity
 			const Scenario& scenario,
 			CelestialBodyComponent* earth, CelestialBodyComponent* moon,
 			CelestialBodyComponent* pcr3bpOrbiter, CelestialBodyComponent* twoBodyOrbiter,
-			uint64_t simulationSteps = 800, double timeIntervalH = 0.0001);
+			uint64_t simulationSteps = 800);
 
 		virtual void UpdateComponent(float) override {}
 		// Physics-based time intervals
@@ -81,7 +81,7 @@ namespace gravity
 		// Accumulation variables
 		// ----------------------------------
 		const uint64_t m_MaxSubstepsCap{ 800 };
-		const double m_H; // Constant time interval
+		const double m_H; // Constant time interval, Primary Period / SimulationSteps
 		const double m_TimeScale; // Smoother frames for visual simulation - How many steps per real second?, only UpdateComponent's position setting
 		double m_Accumulator{ 0.0 };
 		uint64_t m_StepCount{ 0 };

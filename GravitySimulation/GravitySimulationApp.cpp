@@ -133,15 +133,13 @@ void gravity::GravitySimulationApp::Load()
 	// ------------------------------------------------------------------------------------------------------------
 	// Simulation GO
 	// ------------------------------------------------------------------------------------------------------------
-	const double hPcr3bp{ helpers::OrbitPeriod(simConstants::StartingScenario.r0, 1.0 - massRatio) / 
-		simConstants::StepsPerPrimaryPeriod }; // Primary Period / SimulationSteps
 
 	auto simultionObject{ std::make_unique<ge::GameObject>("SimulationGO") };
 	auto* simComp{ simultionObject->AddComponent<SimulationComponent>(simultionObject.get(), massRatio, 
 		simConstants::StartingScenario,
 		earthBodyComp, moonBodyComp,
 		bodyCompSPcr3bp, bodyCompSTwoBody,
-		simConstants::StepsPerPrimaryPeriod, hPcr3bp) };
+		simConstants::StepsPerPrimaryPeriod) };
 
 	scene.Add(std::move(simultionObject));
 	// ------------------------------------------------------------------------------------------------------------
@@ -185,7 +183,7 @@ void gravity::GravitySimulationApp::CreateHUDObjects(ge::Scene& sc, SimulationCo
 {
 	ge::Font* font{ ge::ResourceManager::GetInstance().LoadFont("YourFont.otf", 24) };
 
-	constexpr glm::vec3 offset{ 0.f, 50.f, 0.f };
+	constexpr glm::vec3 offset{ 0.f, 35.f, 0.f };
 
 	auto jacobiConstantGO{ std::make_unique<ge::GameObject>("Jacobi0GO") };
 	jacobiConstantGO->AddComponent<ge::TextComponent>(jacobiConstantGO.get(), "", font);
