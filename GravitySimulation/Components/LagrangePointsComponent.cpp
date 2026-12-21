@@ -2,6 +2,7 @@
 #include "Components/CelestialBodyComponent.h"
 #include "SimulationConstants.h"
 #include "PhysicsHelpers.h"
+#include "SimulationComponent.h"
 
 #include "Renderer.h"
 
@@ -18,6 +19,9 @@ gravity::LagrangePointsComponent::LagrangePointsComponent(ge::GameObject* owner,
 
 void gravity::LagrangePointsComponent::RenderComponent() const
 {
+	if (!m_Visible)
+		return;
+
 	if (!m_Earth || !m_Moon)
 		return;
 	
@@ -31,6 +35,21 @@ void gravity::LagrangePointsComponent::RenderComponent() const
 
 		// SDL draws at screen
 		DrawMarker(worldPosition, m_DrawColor);
+	}
+}
+
+void gravity::LagrangePointsComponent::Notify(int eventId, ge::GameObject*)
+{
+	switch (static_cast<VisualizationEvent>(eventId))
+	{
+	case VisualizationEvent::ShowDebug:
+		m_Visible = true;
+		break;
+	case VisualizationEvent::HideDebug:
+		m_Visible = false;
+		break;
+	default:
+		break;
 	}
 }
 

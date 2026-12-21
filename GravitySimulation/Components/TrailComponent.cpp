@@ -1,5 +1,6 @@
 #include "TrailComponent.h"
 #include "SimulationConstants.h"
+#include "SimulationComponent.h"
 
 #include "Renderer.h"
 
@@ -13,7 +14,8 @@ gravity::TrailComponent::TrailComponent(ge::GameObject* owner, size_t maxPoints,
 
 void gravity::TrailComponent::RenderComponent() const
 {
-	if (m_Points.size() < 2) return;
+	if (!m_Visible || m_Points.size() < 2)
+		return;
 
 	auto& renderer{ ge::Renderer::GetInstance() };
 	m_ScreenPoints.clear();
@@ -30,6 +32,22 @@ void gravity::TrailComponent::RenderComponent() const
 	SDL_SetRenderDrawColor(sdl, m_Color.r, m_Color.g, m_Color.b, m_Color.a);
 	SDL_RenderLines(sdl, m_ScreenPoints.data(), static_cast<int>(m_ScreenPoints.size()));
 	
+}
+
+void gravity::TrailComponent::Notify(int eventId, ge::GameObject*)
+{
+	switch (static_cast<VisualizationEvent>(eventId))
+	{
+	case VisualizationEvent::ShowDebug:
+		m_Visible = true;
+		break;
+	case VisualizationEvent::HideDebug:
+		m_Visible = false;
+		break;
+	default:
+		break;
+	}
+
 }
 
 void gravity::TrailComponent::AddPoint(const glm::dvec2& p)

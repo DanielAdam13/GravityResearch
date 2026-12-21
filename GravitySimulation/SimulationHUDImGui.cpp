@@ -90,5 +90,14 @@ void gravity::SimulationHUDImGui::RenderImGui()
 		m_SimComp->SetViewFrame(static_cast<displayFrames::ViewFrame>(frameIndex));
 	}
 
+	ImGui::Spacing();
+
+	bool showDebug{ m_SimComp->GetShowDebug() };
+
+	if (ImGui::Checkbox("Show Debug", &showDebug))
+	{
+		m_SimComp->SetShowDebug(showDebug);
+	}
+
 	ImGui::End();
 }

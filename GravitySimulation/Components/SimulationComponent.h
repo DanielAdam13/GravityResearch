@@ -6,6 +6,9 @@
 #include "DisplayFrames.h" // Rendering, depending on View Frame type
 #include "SimulationConstants.h"
 
+#include "ObservableSubject.h" // For debug show/hide
+#include "Observer.h" // For debug show/hide
+
 #include <cstdint>
 
 namespace ge
@@ -64,6 +67,14 @@ namespace gravity
 		displayFrames::ViewFrame GetViewFrame() const { return m_Frame; }
 		void SetViewFrame(displayFrames::ViewFrame frame);
 
+		// For debug show/hide
+		inline void AddVisualizationObserver(ge::IObserver* observer)
+		{
+			m_VisualizationSubject.AddObserver(observer);
+		}
+		void SetShowDebug(bool show);
+		bool GetShowDebug() const { return m_ShowDebug; }
+
 	private:
 		void UpdateCelestialBodyStates();
 
@@ -100,5 +111,15 @@ namespace gravity
 		uint64_t m_StepCount{ 0 };
 		double m_SimulationTime{ 0.0 };
 		// ----------------------------------
+
+		ge::Subject m_VisualizationSubject;
+
+		bool m_ShowDebug{ true };
+	};
+
+	enum class VisualizationEvent
+	{
+		ShowDebug,
+		HideDebug
 	};
 }

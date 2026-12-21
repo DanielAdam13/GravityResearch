@@ -1,5 +1,6 @@
 #pragma once
 #include "Components/Component.h"
+#include "Observer.h" // For debug show/hide
 
 #include <deque>
 #include "glm/glm.hpp"
@@ -13,7 +14,7 @@ namespace gravity
 	* Owns the immutable BodyData.
 	* Manages the current state of an object.
 	*/
-	class TrailComponent final : public ge::Component
+	class TrailComponent final : public ge::Component, public ge::IObserver
 	{
 	public:
 		// ---- TYPE IDENTIFIER ----
@@ -27,6 +28,9 @@ namespace gravity
 		virtual void FixedUpdateComponent(float) override {}
 		virtual void RenderComponent() const override;
 
+		// For debug show/hide
+		void Notify(int eventId, ge::GameObject*) override;
+
 		// Called by CelestialBodyComponent::SetState
 		void AddPoint(const glm::dvec2& p);
 		void Clear() { m_Points.clear(); }
@@ -39,5 +43,6 @@ namespace gravity
 		double m_MinSpacing; // Sim units (0.02 = 4 px at zoom)
 		SDL_Color m_Color;
 
+		bool m_Visible{ true };
 	};
 }

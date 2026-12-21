@@ -97,9 +97,9 @@ void gravity::GravitySimulationApp::Load()
 	// ------------------------------------------------------------------------------------------------------------
 	auto lagrangePointsObject{ std::make_unique<ge::GameObject>("LagrangePointsGO") };
 
-	lagrangePointsObject->AddComponent<LagrangePointsComponent>(
+	auto lagrangePComp{ lagrangePointsObject->AddComponent<LagrangePointsComponent>(
 		lagrangePointsObject.get(),
-		massRatio,earthBodyComp, moonBodyComp);
+		massRatio,earthBodyComp, moonBodyComp) };
 
 	scene.Add(std::move(lagrangePointsObject));
 	// ------------------------------------------------------------------------------------------------------------
@@ -116,7 +116,7 @@ void gravity::GravitySimulationApp::Load()
 	imageCompSPcr3bp->SetTexture(satelliteTexture);
 	imageCompSPcr3bp->SetAnchor({ 0.5f, 0.5f });
 	satellitePcr3bpObject->GetComponent<ge::Transform>()->SetLocalScale(0.1f, 0.1f, 0.1f);
-	satellitePcr3bpObject->AddComponent<TrailComponent>(satellitePcr3bpObject.get(), 5000, 0.02, SDL_Color{ 200, 255, 255, 255 });
+	auto trailPcr3bp{ satellitePcr3bpObject->AddComponent<TrailComponent>(satellitePcr3bpObject.get(), 5000, 0.02, SDL_Color{ 200, 255, 255, 255 }) };
 
 	const State<double> initialPcr3bpState{ Pcr3bpStart(simConstants::StartingScenario, massRatio) }; // Rotating frame
 	auto* bodyCompSPcr3bp{ satellitePcr3bpObject->AddComponent<CelestialBodyComponent>(satellitePcr3bpObject.get(), satelliteData, 
@@ -139,7 +139,7 @@ void gravity::GravitySimulationApp::Load()
 	imageCompSTwoBody->SetTexture(satelliteTexture);
 	imageCompSTwoBody->SetAnchor({ 0.5f, 0.5f });
 	satelliteTwoBodyObject->GetComponent<ge::Transform>()->SetLocalScale(0.1f, 0.1f, 0.1f);
-	satelliteTwoBodyObject->AddComponent<TrailComponent>(satelliteTwoBodyObject.get(), 5000, 0.02, SDL_Color{ 255, 127, 0, 255 });
+	auto trailTwoBody{ satelliteTwoBodyObject->AddComponent<TrailComponent>(satelliteTwoBodyObject.get(), 5000, 0.02, SDL_Color{ 255, 127, 0, 255 }) };
 
 	const State<double> initialTwoBodyState{ TwoBodyStart(simConstants::StartingScenario, massRatio) }; // Earth-centred frame
 	auto* bodyCompSTwoBody{ satelliteTwoBodyObject->AddComponent<CelestialBodyComponent>(satelliteTwoBodyObject.get(), satelliteData, 
@@ -167,6 +167,10 @@ void gravity::GravitySimulationApp::Load()
 		simConstants::StepsPerPrimaryPeriod) };
 
 	scene.Add(std::move(simultionObject));
+
+	simComp->AddVisualizationObserver(trailPcr3bp);
+	simComp->AddVisualizationObserver(trailTwoBody);
+	simComp->AddVisualizationObserver(lagrangePComp);
 	// ------------------------------------------------------------------------------------------------------------
 
 	// HUD

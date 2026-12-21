@@ -122,6 +122,17 @@ void gravity::SimulationComponent::SetViewFrame(displayFrames::ViewFrame frame)
 	Reset();
 }
 
+void gravity::SimulationComponent::SetShowDebug(bool show)
+{
+	if (m_ShowDebug == show)
+		return;
+
+	m_ShowDebug = show;
+	m_VisualizationSubject.NotifyObservers(
+		static_cast<int>(show ? VisualizationEvent::ShowDebug : VisualizationEvent::HideDebug), 
+		nullptr);
+}
+
 void gravity::SimulationComponent::UpdateCelestialBodyStates()
 {
 	// Calculates the CelestialBodies' positions depending on the ViewFrame

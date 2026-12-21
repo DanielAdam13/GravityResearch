@@ -1,5 +1,6 @@
 #pragma once
 #include "Components/Component.h"
+#include "Observer.h" // For debug show/hide
 
 #include "glm/glm.hpp"
 #include <SDL3/SDL.h>
@@ -12,7 +13,7 @@ namespace gravity
 	* SDL debug visualization of all 5 Lagrange Points.
 	* Using the physics helper function LagrangePoint.
 	*/
-	class LagrangePointsComponent final : public ge::Component
+	class LagrangePointsComponent final : public ge::Component, public ge::IObserver
 	{
 	public:
 		// ---- TYPE IDENTIFIER ----
@@ -25,6 +26,9 @@ namespace gravity
 		virtual void FixedUpdateComponent(float) override {}
 		virtual void RenderComponent() const override;
 
+		// For debug show/hide
+		void Notify(int eventId, ge::GameObject*) override;
+
 	private:
 		double m_Mu;
 		CelestialBodyComponent* m_Earth;
@@ -36,5 +40,6 @@ namespace gravity
 
 		static constexpr SDL_Color m_DrawColor{ 255, 80, 80, 255 };
 
+		bool m_Visible{ true };
 	};
 }
