@@ -12,6 +12,7 @@
 #include "Components/CelestialBodyComponent.h"
 #include "Components/TrailComponent.h"
 #include "Components/HUDUpdatingTextComponent.h"
+#include "Components/StarfieldComponent.h"
 
 #include "Font.h"
 #include "Texture2D.h"
@@ -43,6 +44,17 @@ void gravity::GravitySimulationApp::Load()
 	// Scene setup - a project needs at least one scene to hold its GameObjects
 	ge::Scene& scene{ ge::SceneManager::GetInstance().CreateScene("MainScene") };
 	ge::SceneManager::GetInstance().SwitchToSceneWithName("MainScene");
+
+	// Starfield Background
+	// ------------------------------------------------------------------------------------------------------------
+	ge::Texture2D* starfieldTexture{ ge::ResourceManager::GetInstance().LoadTexture("starfieldTiling1.png") };
+
+	auto starfieldObject{ std::make_unique<ge::GameObject>("StarfieldGO") };
+	starfieldObject->AddComponent<gravity::StarfieldComponent>(starfieldObject.get(),
+		starfieldTexture, 2048.f);
+
+	scene.Add(std::move(starfieldObject));
+	// ------------------------------------------------------------------------------------------------------------
 
 	// ------------------------------------------------------------------------------------------------------------
 	// Celestial Bodies - Earth and Moon
@@ -134,7 +146,6 @@ void gravity::GravitySimulationApp::Load()
 	// ------------------------------------------------------------------------------------------------------------
 	// Simulation GO
 	// ------------------------------------------------------------------------------------------------------------
-
 	auto simultionObject{ std::make_unique<ge::GameObject>("SimulationGO") };
 	auto* simComp{ simultionObject->AddComponent<SimulationComponent>(simultionObject.get(), massRatio, 
 		simConstants::StartingScenario,
@@ -144,8 +155,12 @@ void gravity::GravitySimulationApp::Load()
 
 	scene.Add(std::move(simultionObject));
 	// ------------------------------------------------------------------------------------------------------------
-	
+
+	// HUD
+	// ------------------------------------------------------------------------------------------------------------
 	CreateHUDObjects(scene, simComp);
+	// ------------------------------------------------------------------------------------------------------------
+
 
 	// 3. Default Camera Setup
 	SetupDefaultCamera(scene);
